@@ -1781,7 +1781,7 @@
   showToast("הבוקר הושלם. התנופה ממשיכה איתך אל היום.");
   }
   document.getElementById("finishMorning").addEventListener("click", finishMorning);
-  document.getElementById("finishWithoutSong").addEventListener("click", finishMorning);
+
 
   document.getElementById("resetMorning").addEventListener("click", resetMorningRoom);
 
