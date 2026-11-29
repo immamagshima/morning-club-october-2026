@@ -18,6 +18,9 @@
   const sky=dialog.querySelector('.journey-sky'),stage=dialog.querySelector('.journey-pairs'),lines=dialog.querySelector('.journey-threads');
   const filaments=dialog.querySelector('.journey-heart-filaments');
   for(const [side,d] of [['left','M500 535 C460 490 285 365 305 270 C320 170 445 180 500 245'],['right','M500 245 C555 180 680 170 695 270 C715 365 540 490 500 535']]){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.dataset.side=side;path.setAttribute('d',d);path.setAttribute('pathLength','1');filaments.append(path);}
+  const steps=document.createElementNS('http://www.w3.org/2000/svg','svg');steps.setAttribute('viewBox','200 150 600 430');steps.classList.add('journey-step-traces');sky.append(steps);
+  const stepDots=[];for(let i=0;i<24;i++){const path=filaments.children[i%2],point=path.getPointAtLength(path.getTotalLength()*(i/24));const dot=document.createElementNS('http://www.w3.org/2000/svg','ellipse');dot.setAttribute('rx','3.8');dot.setAttribute('ry','7');steps.append(dot);stepDots.push({dot,x:point.x,y:point.y,i});}
+  function letterInk(el){const words=el.textContent.split(/(\s+)/u);el.replaceChildren();const letters=[];for(const word of words){if(!word.trim()){el.append(document.createTextNode(word));continue;}const run=document.createElement('span');run.className='journey-ink-word';for(const char of Array.from(word)){const glyph=document.createElement('span');glyph.className='journey-ink-letter';glyph.textContent=char;run.append(glyph);letters.push(glyph);}el.append(run);}return letters;}
   const caption=dialog.querySelector('[data-journey-caption]'),pauseButton=dialog.querySelector('[data-journey-pause]'),musicButton=dialog.querySelector('[data-journey-music]'),replay=dialog.querySelector('[data-journey-replay]');
   let pairs=[],snapshot=[],nodes=[],running=false,paused=false,elapsed=0,last=0,frame,fadeFrame,fading=false,playRevision=0,resumeMusic=false,phase=-1;
   const duration=38000;
@@ -53,12 +56,14 @@
       const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('pathLength','1');lines.append(path);
       // A full paper heart made of equal paired stories, never an emotion score.
       const hx=targets[i].x,hy=targets[i].y;
-      nodes.push({card,entry,exit,path,i,cols,rows,targetRows:counts.length,targetCols:maxRow,x:8+(i%cols+.5)*84/cols,y:12+(Math.floor(i/cols)+.5)*76/rows,hx,hy,fitKey:''});
+      const glyphs=[...letterInk(entry),...letterInk(exit)];
+      nodes.push({card,entry,exit,path,glyphs,i,cols,rows,targetRows:counts.length,targetCols:maxRow,x:8+(i%cols+.5)*84/cols,y:12+(Math.floor(i/cols)+.5)*76/rows,hx,hy,fitKey:''});
     });
   }
   function draw(ms){
     const t=ms/duration*30,gather=ease(t,7,17),settle=ease(t,15,20),open=ease(t,22,27),land=ease(t,27,29);
     dialog.classList.toggle('has-coda',t>=27);
+    const becomeSteps=ease(t,22,26),vanishSteps=ease(t,26,27);for(const d of stepDots){const tx=470+(d.i%2)*55,ty=170+d.i*13;d.dot.setAttribute('cx',blend(d.x,tx,becomeSteps));d.dot.setAttribute('cy',blend(d.y,ty,becomeSteps));d.dot.style.opacity=String(ease(t,21.5,23.5)*(1-vanishSteps));d.dot.setAttribute('transform',`rotate(${d.i%2?18:-18} ${blend(d.x,tx,becomeSteps)} ${blend(d.y,ty,becomeSteps)})`);}
     dialog.style.setProperty('--journey-weave',gather);
     const left=filaments.querySelector('[data-side=left]'),right=filaments.querySelector('[data-side=right]');
     left.setAttribute('transform',`translate(${-410*open} ${-12*Math.sin(open*Math.PI)}) rotate(${-7*open} 500 350)`);right.setAttribute('transform',`translate(${410*open} ${-12*Math.sin(open*Math.PI)}) rotate(${7*open} 500 350)`);left.style.opacity=right.style.opacity=String(1-open);
@@ -69,19 +74,19 @@
       const x=blend(n.x,n.hx,gather)+turn*Math.sin(n.i*.71+gather*3.3)*arc*12,y=blend(n.y,n.hy,gather)+Math.cos(n.i*.83+gather*2.5)*arc*9;
       const key=width+':'+height;if(n.fitKey!==key){n.fitKey=key;n.card.style.width=Math.min(220,width*.84/n.cols*.91)+'px';let size=Math.min(23,height*.76/n.rows*.2);n.card.style.fontSize=size+'px';while(n.card.offsetHeight>height*.76/n.rows*.85&&size>5){size-=.5;n.card.style.fontSize=size+'px';}n.targetScale=Math.min(.7,width*.62/n.targetCols*.8/n.card.offsetWidth,height*.65/n.targetRows*.8/n.card.offsetHeight);}
       n.card.style.left=x+'%';n.card.style.top=y+'%';const scale=blend(1,n.targetScale,gather);
-      n.card.style.transform=`translate(-50%,-50%) scale(${scale}) rotate(${Math.sin(n.i*1.4)*blend(2,.8,gather)}deg)`;n.card.style.opacity=1-ease(t,12,18);n.entry.style.opacity=n.exit.style.opacity=String(1-ease(t,8,16)*.75);n.card.style.setProperty('--ink-knot',settle);
-      const sx=n.x*10,sy=n.y*7,ex=x*10,ey=y*7;n.path.setAttribute('d',`M${sx} ${sy} C${sx+Math.sin(n.i*.7)*140} ${sy-110} ${ex-120} ${ey+90} ${ex} ${ey}`);n.path.style.strokeDashoffset=1-ease(t,6,16);n.path.style.opacity=.75*(1-ease(t,15,19));
+      n.card.style.transform=`translate(-50%,-50%) scale(${scale}) rotate(${Math.sin(n.i*1.4)*blend(2,.8,gather)}deg)`;n.card.style.opacity=1-ease(t,15,19);const ink=ease(t,8,16);for(let j=0;j<n.glyphs.length;j++){const g=n.glyphs[j];g.style.transform=`translate(${Math.sin(j*.65)*ink*8}px,${(j%2?1:-1)*ink*4}px) scale(${1+ink*.45},${1-ink*.9})`;g.style.opacity=String(1-ease(t,12,18));}n.card.style.setProperty('--ink-knot',settle);
+      const sx=n.x*10,sy=n.y*7,ex=x*10,ey=y*7;n.path.setAttribute('d',`M${sx} ${sy} C${sx+Math.sin(n.i*.7)*140} ${sy-110} ${ex-120} ${ey+90} ${ex} ${ey}`);n.path.style.strokeDashoffset=1-ease(t,6,16);n.path.style.opacity=.85*(1-ease(t,17,21));
     }
         const current=t<8?0:t<16?1:t<23?2:t<27?3:4;
     if(current!==phase){phase=current;caption.textContent=['כל אחת באה עם משהו. כל אחת נושאת איתה דרך.','בין מה שבא איתנו לבין מה שאנחנו לוקחות, נפרש חוט של דרך.','הדרכים שלנו נפגשות. כל אחת נשארת היא.','מה שפגשנו כאן הולך איתנו אל היום.',''][phase];}
   }
   function updateMusic(){if(!music.paused&&!fading)music.volume=(.18+.1*ease(elapsed/1000,16,25))*(1-ease(elapsed/1000,28,30)*.6);}
   function tick(now){if(!running||paused)return;elapsed=Math.min(duration,elapsed+now-last);last=now;updateMusic();if(!media.matches)draw(elapsed);if(elapsed<duration)frame=requestAnimationFrame(tick);else{draw(duration);running=false;pauseButton.hidden=true;replay.hidden=false;fadeMusic(1800);}}
-  function start(){if(running||!pairs.length)return;snapshot=pairs.map(p=>({...p}));running=true;paused=false;elapsed=0;phase=-1;replay.hidden=true;pauseButton.hidden=false;pauseButton.textContent='להשהות';build();if(!dialog.open)dialog.showModal();draw(media.matches?20000:0);playMusic();last=performance.now();frame=requestAnimationFrame(tick);}
+  function start(){if(running||!pairs.length)return;snapshot=pairs.map(p=>({...p}));running=true;paused=false;elapsed=0;phase=-1;replay.hidden=true;pauseButton.hidden=false;pauseButton.textContent='להשהות';build();if(!dialog.open)dialog.showModal();draw(media.matches?25000:0);playMusic();last=performance.now();frame=requestAnimationFrame(tick);}
   function close(){running=false;paused=false;cancelAnimationFrame(frame);fadeMusic();if(dialog.open)dialog.close();launch.focus();}
   launch.addEventListener('click',start);replay.addEventListener('click',start);dialog.querySelector('[data-journey-close]').addEventListener('click',close);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
   pauseButton.addEventListener('click',()=>{paused=!paused;pauseButton.textContent=paused?'להמשיך':'להשהות';if(paused){cancelAnimationFrame(frame);resumeMusic=!music.paused;cancelAnimationFrame(fadeFrame);++playRevision;fading=false;music.pause();}else{if(resumeMusic)playMusic();last=performance.now();frame=requestAnimationFrame(tick);}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)pauseButton.click();});window.addEventListener('pagehide',close);
-  window.addEventListener('resize',()=>{if(dialog.open)draw(media.matches&&running?20000:elapsed);});
+  window.addEventListener('resize',()=>{if(dialog.open)draw(media.matches&&running?25000:elapsed);});
   window.KEREN_JOURNEY_HEART={setPairs,stop:close};
 })();

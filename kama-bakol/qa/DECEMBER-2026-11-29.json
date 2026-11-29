@@ -31,5 +31,15 @@
     "Collective closing-choice voting remains local prototype",
     "Inspiration shortlist remains pending item approval"
   ],
-  "worker_sha256": "e403eb3577f8c5f5d0eda8d836e7c949de44349038b1c888bef68cc70beee1f7"
+  "worker_sha256": "e403eb3577f8c5f5d0eda8d836e7c949de44349038b1c888bef68cc70beee1f7",
+  "actual_verified_widths": [
+    320,
+    390,
+    768,
+    1024,
+    1440
+  ],
+  "live_participant_connection": "connected",
+  "live_api_write_and_readback": "verified in december-release-qa-20261129 only",
+  "live_collective_rituals": "both opened with QA words read from server"
 }

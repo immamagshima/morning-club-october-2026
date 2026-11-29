@@ -34,3 +34,5 @@
 .journey-heart-filaments path,.journey-heart-filaments path:nth-child(n){stroke:#a3835b;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .journey-dialog.has-coda .journey-heart-filaments,.journey-dialog.has-coda .journey-heart-paper,.journey-dialog.has-coda .journey-threads{opacity:0}
 .journey-dialog.has-coda .journey-pairs{opacity:0}
+
+.journey-ink-word{display:inline-block;white-space:nowrap}.journey-ink-letter{display:inline-block;transform-origin:center 70%;will-change:transform,opacity}.journey-entry{color:#31418a!important}.journey-exit{color:#ac1b60!important}.journey-step-traces{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:#ae754c}.journey-dialog.has-coda .journey-step-traces{opacity:0!important}.journey-heart-filaments path{stroke-width:2.4!important}@media(prefers-reduced-motion:reduce){.journey-ink-letter{transform:none!important;opacity:1!important}.journey-step-traces{display:none}}
