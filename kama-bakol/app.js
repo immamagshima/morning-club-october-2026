@@ -427,8 +427,24 @@
     if (event.key === "ArrowRight") setScene(currentScene - 1);
   });
 
+  // A practice day changes at 04:45 in Thailand, including after sleep or a background tab.
+  let selfieDateTimer;
+  function updateSelfiePracticeDate() {
+    clearTimeout(selfieDateTimer);
+    const now = Date.now(), offset = 7 * 60 * 60 * 1000, boundary = (4 * 60 + 45) * 60 * 1000;
+    const practiceDay = Math.floor((now + offset - boundary) / 86400000);
+    const stamp = new Date(practiceDay * 86400000 + 12 * 60 * 60 * 1000);
+    const label = new Intl.DateTimeFormat("he-IL", {timeZone:"UTC",day:"numeric",month:"numeric",year:"2-digit"}).format(stamp);
+    document.querySelectorAll("[data-selfie-date]").forEach(node => { node.textContent = label; });
+    const next = (practiceDay + 1) * 86400000 + boundary - offset;
+    selfieDateTimer = setTimeout(updateSelfiePracticeDate, Math.max(1000, next - now + 50));
+  }
+  updateSelfiePracticeDate();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) updateSelfiePracticeDate(); });
+  window.addEventListener("pageshow", updateSelfiePracticeDate);
+
   function updateClock() {
-    document.querySelectorAll("[data-selfie-date]").forEach(node => { node.textContent = new Intl.DateTimeFormat("he-IL", {timeZone:"Asia/Bangkok",day:"numeric",month:"numeric",year:"2-digit"}).format(new Date()); });
+
     const now = new Date();
     document.getElementById("liveClock").textContent = new Intl.DateTimeFormat("he-IL", {
       hour: "2-digit",
