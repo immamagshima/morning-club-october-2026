@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>מזכרות הבוקר | קמה בקול</title>
+<title>מזכרות הבוקר | קמה איתי</title>
 <style>
 @font-face{font-family:Polin;src:url('assets/club-brand/polin-regular.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Polin;src:url('assets/club-brand/polin-bold.woff2') format('woff2');font-weight:700;font-display:swap}
@@ -11,7 +11,7 @@
 </style>
 </head>
 <body><main>
-<p>קמה בקול · מועדון אמא מגשימה</p><h1>מהבוקר שלנו, להמשך היום.</h1>
+<p>קמה איתי · מועדון אמא מגשימה</p><h1>מהבוקר שלנו, להמשך היום.</h1>
 <p class="intro">שתי תמונות ששומרות את המילים שנאספו הבוקר: הכוונות שלנו והתנועה שבין הכניסה ליציאה.</p>
 <p id="status" class="status" role="status" aria-live="polite">טוענת את שיתופי הבוקר ואת הפונטים…</p>
 <section aria-labelledby="intentionsTitle"><header><h2 id="intentionsTitle">כוונות הבוקר שלנו</h2><button id="downloadIntentions" disabled>להוריד את תמונת הכוונות</button></header><div id="intentionsEmpty" class="empty" hidden>עדיין אין כוונות בחדר הזה.</div><div class="canvas-wrap"><canvas id="intentionsCanvas" aria-label="תמונת כל כוונות הבוקר" hidden></canvas></div></section>
@@ -60,7 +60,7 @@ function base(canvas,height,title,countLabel){
   ctx.strokeStyle='#d9c9b64d';ctx.lineWidth=1;
   // One quiet hand-drawn line; no boxes behind participants' words.
   ctx.beginPath();ctx.moveTo(P,238);ctx.bezierCurveTo(430,233,930,244,W-P,237);ctx.stroke();
-  ctx.fillStyle=BLUE;font(ctx,29,400);ctx.fillText('קמה בקול · מועדון אמא מגשימה',W-P,62);
+  ctx.fillStyle=BLUE;font(ctx,29,400);ctx.fillText('קמה איתי · מועדון אמא מגשימה',W-P,62);
   ctx.fillStyle=INK;font(ctx,68,700);ctx.fillText(title,W-P,119);
   font(ctx,28);ctx.fillStyle='#756d64';ctx.fillText(dateLabel,W-P,204);
   ctx.textAlign='left';ctx.fillText(countLabel,P,204);

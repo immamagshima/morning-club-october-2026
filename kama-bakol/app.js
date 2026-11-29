@@ -3,11 +3,18 @@
 
   const roomParams = new URLSearchParams(window.location.search);
   const roomId = roomParams.get("room") || "kama-bakol-club-2026";
+  const focusVoiceLink = document.getElementById("focusVoiceLink");
+  if (focusVoiceLink) {
+    const url = new URL(focusVoiceLink.href);
+    url.searchParams.set("room", roomId);
+    focusVoiceLink.href = url.href;
+  }
   const facilitatorSessionKey = `kerenMorningFacilitator:${roomId}`;
   let facilitatorToken = roomParams.get("control") || "";
   try {
     if (facilitatorToken) sessionStorage.setItem(facilitatorSessionKey, facilitatorToken);
-    else facilitatorToken = sessionStorage.getItem(facilitatorSessionKey) || "";
+    else facilitatorToken = sessionStorage.getItem(facilitatorSessionKey) || localStorage.getItem(facilitatorSessionKey) || "";
+    if (facilitatorToken) localStorage.setItem(facilitatorSessionKey, facilitatorToken);
   } catch (_) { /* The active tab can still use its original link. */ }
   if (roomParams.has("control")) {
     const cleanUrl = new URL(window.location.href);
@@ -140,7 +147,11 @@
   async function resetMorningRoom() {
     if (!window.confirm("לפתוח בוקר חדש? כל הסימונים והנתונים הזמניים של החדר הזה יימחקו.")) return;
     try {
+      resettingMorning = true;
+      clearTimeout(sceneSyncRetry);
       await sceneSyncQueue.catch(() => {});
+      clearTimeout(sceneSyncRetry);
+      desiredScene = null;
       stopStageTimer(); stopAllTimers(); stopSound(); stopGuideAudio();
       await new Promise(resolve => setTimeout(resolve,1250));
       if (facilitatorToken || isLocalPreview) {
@@ -160,6 +171,8 @@
       }
       window.location.reload();
     } catch (_) {
+      resettingMorning = false;
+      syncFacilitatorScene(scenes[currentScene].dataset.sceneId);
       showToast("החדר לא התאפס. בדקי את החיבור ונסי שוב לפני פתיחת הלייב.");
     }
   }
@@ -167,6 +180,8 @@
 
   function setScene(index, options = {}) {
     closeExpandedFields();
+    const filmDialog = document.getElementById("surpriseFilmDialog");
+    if (filmDialog?.open) filmDialog.close();
     const nextIndex = Math.min(Math.max(index, 0), scenes.length - 1);
     stopStageTimer();
     stopAllTimers();
@@ -174,6 +189,10 @@
     stopGuideAudio();
 
     const leaving = scenes[currentScene];
+    if (leaving?.dataset.sceneId === "focus-collective" && scenes[nextIndex] !== leaving) window.dispatchEvent(new Event("focus-voice-stop"));
+    if (leaving?.dataset.sceneId === "closing" && scenes[nextIndex] !== leaving) {
+      window.dispatchEvent(new Event("movement-voice-stop"));
+    }
     const leavingModule = Number(leaving?.dataset.module || 0);
     const enteringModule = Number(scenes[nextIndex]?.dataset.module || 0);
     if (nextIndex > currentScene && leavingModule && enteringModule !== leavingModule && !state.completedModules.includes(leavingModule)) {
@@ -233,7 +252,7 @@
       ? "לסלפי של הבוקר"
       : activeSceneId === "closing-song"
         ? "לתזכורת השיתוף"
-        : activeSceneId === "selfie" ? (state.skipClosingSongAfterSelfie ? "לתזכורת השיתוף" : "לשיר סגירה לבחירה")
+        : activeSceneId === "selfie" ? (state.skipClosingSongAfterSelfie ? "לתזכורת השיתוף" : "לסיום הבוקר")
         : "המשך";
     const onDeep = scenes[currentScene].dataset.theme === "deep";
     document.querySelector(".navigation-dock").classList.toggle("after-deep", onDeep);
@@ -261,26 +280,96 @@
   function resumeMedia(audio) {
     if(window.MorningSound?.has(audio))return window.MorningSound.play(audio);
     const pending = mediaFades.get(audio);
-    if (pending) { clearInterval(pending.id); audio.volume = pending.volume; mediaFades.delete(audio); }
+    if (pending) { clearInterval(pending.id); audio.volume = pending.volume; mediaFades.delete(audio); pending.resolve(); }
     return audio.play();
   }
   function fadeMedia(audio, rewind = false) {
     if(window.MorningSound?.has(audio))return window.MorningSound.fade(audio,rewind);
-    if (!audio || audio.paused || mediaFades.has(audio)) return;
+    if (!audio || audio.paused) return;
+    const pending = mediaFades.get(audio);
+    if (pending) return pending.finished;
+    let resolve;
+    const finished = new Promise(done => { resolve = done; });
     const volume = audio.volume;
     const started = performance.now();
     const id = setInterval(() => {
       const progress = Math.min(1, (performance.now() - started) / 1200);
-      audio.volume = Math.max(0, volume * (1 - progress));
+      audio.volume = Math.max(0, volume * Math.cos(progress * Math.PI / 2));
       if (progress === 1) {
         clearInterval(id); audio.pause(); if (rewind) audio.currentTime = 0;
-        audio.volume = volume; mediaFades.delete(audio);
+        audio.volume = volume; mediaFades.delete(audio); resolve();
       }
     }, 30);
-    mediaFades.set(audio, { id, volume });
+    mediaFades.set(audio, { id, volume, finished, resolve });
+    return finished;
   }
+  const arrivalSongAudio = document.getElementById("arrivalSongAudio");
+  const arrivalSongButton = document.getElementById("arrivalSongButton");
+  const arrivalSongSelect = document.getElementById("arrivalSongSelect");
+  function updateArrivalSongButton() {
+    const playing = !arrivalSongAudio.paused && !arrivalSongAudio.ended;
+    arrivalSongButton.setAttribute("aria-pressed", String(playing));
+    arrivalSongButton.setAttribute("aria-label", playing ? "להשהות את המנטרה" : "לנגן את המנטרה");
+  }
+  if (arrivalSongAudio && arrivalSongButton) {
+    let selection = 0;
+    let continuePlaying = false;
+    const playArrivalSong = () => {
+      stopSound();
+      stopGuideAudio();
+      resumeMedia(arrivalSongAudio).catch(error => {
+        if (error.name !== "AbortError") showToast("לא הצלחנו לנגן את המנטרה. אפשר לנסות שוב.");
+      });
+    };
+    ["play", "pause", "ended", "error"].forEach(event =>
+      arrivalSongAudio.addEventListener(event, updateArrivalSongButton));
+    arrivalSongSelect?.addEventListener("change", async () => {
+      const currentSelection = ++selection;
+      if (!mediaFades.has(arrivalSongAudio)) {
+        continuePlaying = !arrivalSongAudio.paused && !arrivalSongAudio.ended;
+      }
+      await fadeMedia(arrivalSongAudio);
+      if (currentSelection !== selection) return;
+      arrivalSongAudio.src = arrivalSongSelect.value;
+      if (continuePlaying && scenes[currentScene]?.dataset.sceneId === "threshold") playArrivalSong();
+      continuePlaying = false;
+    });
+    arrivalSongButton.addEventListener("click", () => {
+      if (!arrivalSongAudio.paused) {
+        continuePlaying = false;
+        fadeMedia(arrivalSongAudio);
+        return;
+      }
+      playArrivalSong();
+    });
+  }
+
+  const closingGoldAudio = document.getElementById("closingGoldAudio");
+  const closingGoldButton = document.getElementById("closingGoldButton");
+  if (closingGoldAudio && closingGoldButton) {
+    closingGoldAudio.volume = .22;
+    for (const event of ["play", "pause", "ended", "error"]) {
+      closingGoldAudio.addEventListener(event, () => {
+        closingGoldButton.setAttribute("aria-pressed", String(!closingGoldAudio.paused && !closingGoldAudio.ended));
+      });
+    }
+    closingGoldButton.addEventListener("click", () => {
+      if (!closingGoldAudio.paused) {
+        fadeMedia(closingGoldAudio);
+        return;
+      }
+      stopSound();
+      stopGuideAudio();
+      resumeMedia(closingGoldAudio).catch(error => {
+        if (error.name !== "AbortError") showToast("לא הצלחנו לנגן את שירת הסיום. אפשר לנסות שוב.");
+      });
+    });
+  }
+
   let demoSoundGeneration = 0;
   function stopSound() {
+    fadeMedia(arrivalSongAudio);
+    fadeMedia(closingGoldAudio);
     demoSoundGeneration++;
     if(gratitudeMusic && !gratitudeMusic.paused) fadeMedia(gratitudeMusic);
     stopYoutube();
@@ -295,6 +384,11 @@
       if (label) label.textContent = "להשמיע את השיר";
     }
   }
+
+  document.addEventListener("kama:play-surprise-film", () => {
+    stopSound();
+    stopGuideAudio();
+  });
 
   nextButton.addEventListener("click", () => setScene(currentScene + 1));
   backButton.addEventListener("click", () => setScene(currentScene - 1));
@@ -351,7 +445,6 @@
     const toggle = field.querySelector(".timer-toggle");
     const reset = field.querySelector(".timer-reset");
     const soundtrack = field.querySelector("#drainSoundtrack");
-    const soundToggle = field.querySelector(".timer-sound");
     const drainWordNodes = [...field.querySelectorAll(".drain-words span")];
     const drainWordPool = [
       "לא יודעת", "בא לי", "די", "ומה אם", "אני רוצה", "עייפתי", "מותר לי", "בלי סדר", "אמת", "עוד",
@@ -381,8 +474,6 @@
       field.classList.toggle("is-running", running);
       field.classList.toggle("has-started", running || remaining < duration);
       toggle.textContent = running ? "לעצור לרגע" : remaining === duration ? "להתחיל לכתוב" : "להמשיך";
-      soundToggle.setAttribute("aria-pressed", String(state.drainSoundEnabled));
-      soundToggle.setAttribute("aria-label", state.drainSoundEnabled ? "להשתיק את מוסיקת הרקע" : "להפעיל את מוסיקת הרקע");
     }
 
     function refreshDrainWords(all = false) {
@@ -404,7 +495,7 @@
       try {
         await resumeMedia(soundtrack);
       } catch (_) {
-        showToast("הדפדפן עצר את הצליל. לחצי על נקודת הצליל כדי להפעיל אותו.");
+        showToast("הצליל לא נטען. אפשר לבחור נעימה אחרת ולנסות שוב.");
       }
     }
 
@@ -457,12 +548,10 @@
       renderTimer();
     });
 
-    soundToggle.addEventListener("click", () => {
-      state.drainSoundEnabled = !state.drainSoundEnabled;
-      if (state.drainSoundEnabled && running) playSoundtrack();
-      else fadeMedia(soundtrack);
+    field.addEventListener("kama:drain-mute", () => {
+      state.drainSoundEnabled = false;
+      fadeMedia(soundtrack);
       saveState();
-      renderTimer();
     });
     field.addEventListener("kama:drain-color", () => {
       if (scenes[currentScene]?.dataset.sceneId !== "drain") return;
@@ -474,9 +563,10 @@
   });
 
   const PARTICIPANT_WORDS_KEY = `kerenMorningClubFocusWordsV1:${roomId}`;
-  const participantUrl = new URL("participant.html", window.location.href);
+  const participantUrl = new URL("participant", window.location.href);
   participantUrl.search = "";
   participantUrl.searchParams.set("room", roomId);
+  participantUrl.searchParams.set("v", "20261106-sync");
   participantUrl.hash = "";
   const liveParticipantLinkBar = document.getElementById("liveParticipantLinkBar");
   const liveParticipantLinkText = document.getElementById("liveParticipantLinkText");
@@ -519,6 +609,7 @@
     const signature = JSON.stringify(words);
     if (signature === lastGroupWordSignature) return;
     lastGroupWordSignature = signature;
+    window.dispatchEvent(new CustomEvent("focus-voice-words", {detail: words}));
     const wall = document.getElementById("groupWordWall");
     const cloud = wall.querySelector(".group-word-cloud");
     cloud.replaceChildren();
@@ -555,6 +646,78 @@
     intentionPauseButton.textContent = paused ? "להמשיך את תנועת הכוונות" : "לעצור את תנועת הכוונות";
     window.KEREN_INTENTION_FLOW?.setPaused(paused);
   });
+  if (facilitatorToken) {
+    const consentButton = document.createElement("button");
+    consentButton.type = "button";
+    consentButton.className = "secondary-button";
+    consentButton.textContent = "כוונות שאושרו להמשך יצירה";
+    intentionPauseButton.after(consentButton);
+
+    const consentDialog = document.createElement("dialog");
+    consentDialog.dir = "rtl";
+    consentDialog.style.cssText = "width:min(34rem,90vw);max-height:80vh;padding:1.25rem;border-radius:1rem;color:#171614;background:#f5eedf";
+    const heading = document.createElement("h2");
+    heading.id = "intentionConsentHeading";
+    heading.textContent = consentButton.textContent;
+    consentDialog.setAttribute("aria-labelledby", heading.id);
+    const message = document.createElement("p");
+    message.setAttribute("role", "status");
+    const list = document.createElement("ul");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "secondary-button";
+    close.textContent = "סגירה";
+    close.addEventListener("click", () => consentDialog.close());
+    const download = document.createElement("button");
+    download.type = "button";
+    download.className = "secondary-button";
+    download.textContent = "להוריד כוונות שאושרו";
+    download.disabled = true;
+    let approvedIntentions = [];
+    const date = new Intl.DateTimeFormat("he-IL", { dateStyle: "short", timeZone: "Asia/Jerusalem" });
+    const formatIntention = intention => `${date.format(new Date(intention.consentedAt))} · ${intention.word}`;
+    download.addEventListener("click", () => {
+      if (!approvedIntentions.length) return;
+      const documentText = ["כוונות שאושרו להמשך יצירה", "", ...approvedIntentions.map(formatIntention)].join("\n");
+      const url = URL.createObjectURL(new Blob(["\uFEFF", documentText], { type: "text/plain;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "קמה-איתי-כוונות-שאושרו.txt";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    consentDialog.append(heading, message, list, download, close);
+    document.body.append(consentDialog);
+
+    consentButton.addEventListener("click", async () => {
+      list.replaceChildren();
+      approvedIntentions = [];
+      download.disabled = true;
+      message.textContent = "טוענת כוונות שאושרו…";
+      consentDialog.showModal();
+      try {
+        const response = await fetch(apiUrl("/api/intention-consents"), {
+          headers: { Authorization: `Bearer ${facilitatorToken}` },
+          cache: "no-store"
+        });
+        if (!response.ok) throw new Error("Consent list unavailable");
+        const { intentions } = await response.json();
+        message.textContent = intentions.length
+          ? "הכוונות האחרונות שקיבלו אישור לשימוש בעילום שם במועדון ובשגרת הבוקר."
+          : "עדיין אין כוונות שאושרו להמשך יצירה.";
+        for (const intention of intentions) {
+          const item = document.createElement("li");
+          item.textContent = formatIntention(intention);
+          list.append(item);
+        }
+        approvedIntentions = intentions;
+        download.disabled = !approvedIntentions.length;
+      } catch (_) {
+        message.textContent = "רשימת הכוונות אינה זמינה כרגע. סגרי ופתחי שוב כדי לנסות מחדש.";
+      }
+    });
+  }
+
   async function refreshGroupWords() {
     try {
       const response = await fetch(apiUrl("/api/focus-words"), { cache: "no-store" });
@@ -576,18 +739,66 @@
   window.setInterval(refreshGroupWords, 3000);
 
   let sceneSyncQueue = Promise.resolve();
-  function syncFacilitatorScene(sceneId) {
-    if (!facilitatorToken && !isLocalPreview) return Promise.resolve();
-    sceneSyncQueue = sceneSyncQueue.catch(() => {}).then(async () => {
-      const response = await fetch(apiUrl('/api/session-state'), {
-        method:'POST', headers:{'Content-Type':'application/json',...(facilitatorToken ? {Authorization:`Bearer ${facilitatorToken}`} : {})},
-        body:JSON.stringify({sceneId})
-      });
-      if (!response.ok) throw new Error('scene_sync_failed');
-    });
-    sceneSyncQueue.catch(() => showToast('השלב לא הסתנכרן למשתתפות. בדקי את חיבור החדר ואת קישור המנחה.'));
+  let resettingMorning = false;
+  let desiredScene = null;
+  let sceneSyncRunning = false;
+  let sceneSyncRetry = null;
+  const syncStatus = document.createElement('p');
+  syncStatus.id = 'facilitatorSyncStatus';
+  syncStatus.setAttribute('role', 'status');
+  syncStatus.className = 'sr-only';
+  document.querySelector('.site-header, header')?.append(syncStatus);
+  function showSyncStatus(text, kind = 'pending') {
+    syncStatus.textContent = text;
+    syncStatus.dataset.kind = kind;
+    syncStatus.style.color = kind === 'error' ? '#b82c49' : 'inherit';
+  }
+  if (!facilitatorToken && !isLocalPreview) showSyncStatus('מסך תצוגה בלבד. כדי שהמשתתפות יעברו איתך, פתחי את קישור המנחה האישי.', 'error');
+  function flushFacilitatorScene() {
+    if (sceneSyncRunning || !desiredScene || resettingMorning) return sceneSyncQueue;
+    sceneSyncQueue = performSceneSync();
     return sceneSyncQueue;
   }
+  async function performSceneSync() {
+    sceneSyncRunning = true;
+    clearTimeout(sceneSyncRetry);
+    try {
+      while (desiredScene) {
+        const sceneId = desiredScene;
+        showSyncStatus('מסנכרנת את השלב למשתתפות…');
+        const response = await fetch(apiUrl('/api/session-state'), {
+          method: 'POST',
+          headers: {'Content-Type':'application/json', ...(facilitatorToken ? {Authorization:`Bearer ${facilitatorToken}`} : {})},
+          body: JSON.stringify({sceneId}),
+          signal: AbortSignal.timeout(8000)
+        });
+        if (!response.ok) throw new Error(response.status === 401 ? 'authorization' : 'connection');
+        const confirmed = await response.json();
+        if (confirmed.sceneId !== sceneId) throw new Error('confirmation');
+        if (desiredScene === sceneId) {
+          desiredScene = null;
+          showSyncStatus('מחוברת למשתתפות · השלב מסונכרן', 'success');
+        }
+      }
+    } catch (error) {
+      showSyncStatus(error.message === 'authorization'
+        ? 'חיבור המנחה לא אושר. פתחי את קישור המנחה האישי.'
+        : 'השלב עדיין לא הסתנכרן. מתחברת מחדש אוטומטית…', 'error');
+      if (error.message !== 'authorization') sceneSyncRetry = setTimeout(flushFacilitatorScene, 2000);
+    } finally {
+      sceneSyncRunning = false;
+    }
+  }
+  function syncFacilitatorScene(sceneId) {
+    if (resettingMorning || (!facilitatorToken && !isLocalPreview)) return Promise.resolve();
+    desiredScene = sceneId;
+    return flushFacilitatorScene();
+  }
+  window.addEventListener('online', () => syncFacilitatorScene(scenes[currentScene].dataset.sceneId));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncFacilitatorScene(scenes[currentScene].dataset.sceneId);
+  });
+
 
 
   const supplementLibrary = Array.isArray(window.KEREN_SUPPLEMENTS) ? window.KEREN_SUPPLEMENTS : [];
@@ -700,7 +911,7 @@
   const gratitudeDuration = 360;
   gratitudeMusic=document.getElementById('gratitudeMusic');gratitudeMusic.volume=.22;
   const gratitudeMusicToggle=document.getElementById('gratitudeMusicToggle');
-  function updateGratitudeMusicButton(){const playing=!gratitudeMusic.paused;if(!playing)document.getElementById('gratitudeMusicStatus').textContent='';gratitudeMusicToggle.setAttribute('aria-pressed',String(playing));gratitudeMusicToggle.textContent=playing?'לעצור מוזיקה':'6 דקות מוזיקה';}
+  function updateGratitudeMusicButton(){const playing=!gratitudeMusic.paused;if(!playing)document.getElementById('gratitudeMusicStatus').textContent='';gratitudeMusicToggle.setAttribute('aria-pressed',String(playing));gratitudeMusicToggle.textContent=playing?'לעצור מוזיקה':'מוזיקה';}
   async function playGratitudeMusic(){
     gratitudeMusic.currentTime=0;
     try{await resumeMedia(gratitudeMusic);if(gratitudeMusic.paused){gratitudeMusicEnabled=false;updateGratitudeMusicButton();document.getElementById('gratitudeMusicStatus').textContent='נבחר שקט. אפשר לבחור כלי בכל רגע.';return;}updateGratitudeMusicButton();document.getElementById('gratitudeMusicStatus').textContent='המוזיקה מתנגנת לשש דקות, עם פייד בסיום.';}catch(_){gratitudeMusicEnabled=false;document.getElementById('gratitudeMusicStatus').textContent='המוזיקה לא נפתחה. אפשר להמשיך בשקט או לנסות שוב.';}
@@ -779,15 +990,21 @@
   function syncProtectionPlayhead(){
     if(protectionField.dataset.protectionPlayhead!=='true')return;
     const t=protectionGuideTrack.currentTime;
-    const bubble=t<71.4?protectionCueProgress(t,48,71.4)*.36:.36+protectionCueProgress(t,71.4,106.3)*.64;
-    const merkaba=protectionCueProgress(t,109,125);
+    const isNatureGuide = protectionGuideTrack.getAttribute("src") === "assets/audio/protection-voice-piano.mp3";
+    const [heartStart, growthStart, bubbleStart, bubbleEnd, merkabaStart, merkabaEnd] = isNatureGuide
+      ? [40, 52.5, 71.18, 101.26, 116.79, 132.2]
+      : [34.7, 48, 71.4, 106.3, 109, 125];
+    const bubble = t < bubbleStart
+      ? protectionCueProgress(t, growthStart, bubbleStart) * .36
+      : .36 + protectionCueProgress(t, bubbleStart, bubbleEnd) * .64;
+    const merkaba = protectionCueProgress(t, merkabaStart, merkabaEnd);
     protectionField.style.setProperty('--bubble-progress',bubble.toFixed(4));
     protectionField.style.setProperty('--merkaba-progress',merkaba.toFixed(4));
-    protectionField.style.setProperty('--heart-progress',protectionCueProgress(t,34.7,48).toFixed(4));
+    protectionField.style.setProperty('--heart-progress',protectionCueProgress(t,heartStart,growthStart).toFixed(4));
     const layers=merkaba>0?2:bubble>=.999?1:0;
     if(state.protectionLayers!==layers){state.protectionLayers=layers;saveState();renderProtection();}
     protectionHold.disabled=!protectionGuideTrack.paused&&!protectionGuideTrack.ended;
-    document.getElementById('protectionStatus').textContent=t<34.7?'נוחתות בגוף ומפנות מקום לאור':t<71.4?'נקודת האור מתרחבת בתוך הגוף':t<109?'בועת האור נבנית סביב הגוף':t<125?'מרכבת האור נפרסת סביב הבועה':'שתי שכבות האור נוכחות';
+    document.getElementById('protectionStatus').textContent=t<heartStart?'נוחתות בגוף ומפנות מקום לאור':t<bubbleStart?'נקודת האור מתרחבת בתוך הגוף':t<merkabaStart?'בועת האור נבנית סביב הגוף':t<merkabaEnd?'מרכבת האור נפרסת סביב הבועה':'שתי שכבות האור נוכחות';
   }
   function beginProtectionPlayhead(){
     protectionField.dataset.protectionPlayhead='true';
@@ -817,7 +1034,7 @@
       ? "להפעיל את בועת האור"
       : state.protectionLayers === 1
         ? "להפעיל את מרכבת האור"
-        : "לאפס לקראת הקבוצה";
+        : "להתחיל את ההגנה מחדש";
   }
   function beginHold(event) {
     event.preventDefault();
@@ -866,13 +1083,58 @@
     const button = panel.querySelector(".voice-guide-button");
     const audio = panel.querySelector("audio");
     const status = button.querySelector("small");
+    const isProtection = audio === protectionGuideTrack;
+    const choices = Array.from(panel.querySelectorAll(isProtection ? "[data-protection-guide]" : "[data-shower-guide]"));
+    const choiceId = choice => isProtection ? choice.dataset.protectionGuide : choice.dataset.showerGuide;
+    const guideSources = isProtection ? {
+      original: panel.dataset.audioSrc,
+      "nature-piano": "assets/audio/protection-voice-piano.mp3"
+    } : {
+      original: "assets/audio/02-מקלחת-פנימית-DASHBOARD-MIX.mp3",
+      "three-washes": "assets/audio/inner-shower-three-washes-guitar-v1.mp3",
+      "cello-marimba": "assets/audio/inner-shower-cello-marimba-v2.mp3"
+    };
+    const guideChoiceKey = `kerenMorning${isProtection ? "Protection" : "Shower"}Guide:${roomId}`;
+    let guideChoice = "original";
+    if (choices.length) {
+      try {
+        const saved = localStorage.getItem(guideChoiceKey);
+        if (Object.hasOwn(guideSources, saved)) guideChoice = saved;
+      } catch (_) {}
+      panel.dataset.audioSrc = guideSources[guideChoice];
+      renderGuideChoices();
+    }
+    function renderGuideChoices() {
+      const playing = !audio.paused && !audio.ended;
+      choices.forEach(choice => {
+        const selected = choiceId(choice) === guideChoice;
+        const active = selected && playing;
+        const labels = { original: "ההנחיה הקלאסית", "cello-marimba": "ההנחיה עם צ׳לו ומרימבה" };
+        const label = labels[choiceId(choice)] || "ההנחיה הנוספת";
+        choice.setAttribute("aria-pressed", String(active));
+        choice.setAttribute("aria-label", `${active ? "להשהות את" : "להשמיע את"} ${label}${isProtection ? " לשמירה עליי" : ""}`);
+        choice.querySelector("span").textContent = active ? "Ⅱ" : "▶";
+      });
+    }
+    ["play", "pause", "ended", "error"].forEach(type => audio.addEventListener(type, renderGuideChoices));
+    panel.querySelector(".shower-record-link")?.addEventListener("click", () => {
+      if (activeGuideAudio === audio) stopGuideAudio();
+    });
+    const showerStatus = panel.querySelector("[data-shower-status]");
+    if (showerStatus) new MutationObserver(() => {
+      showerStatus.textContent = status.textContent;
+    }).observe(status, { childList: true, characterData: true, subtree: true });
     const source = panel.dataset.audioSrc;
     try {
       const response = await fetch(source, { method: "HEAD", cache: "no-store" });
-      if (!response.ok) return;
-      audio.src = source;
-      button.disabled = false;
-      status.textContent = "הקול והמוזיקה מוכנים";
+      if (!response.ok && !choices.length) return;
+      if (response.ok) {
+        audio.src = source;
+        button.disabled = false;
+        status.textContent = "הקול והמוזיקה מוכנים";
+      } else {
+        status.textContent = "ההקלטה לא נטענה. אפשר לבחור הקלטה אחרת";
+      }
     } catch (_) {}
 
     button.addEventListener("click", async () => {
@@ -898,6 +1160,10 @@
           }
         } catch (_) {
           status.textContent = "ההקלטה לא הצליחה להיפתח";
+          if (choices.length) {
+            renderGuideChoices();
+            showToast("ההנחיה לא נפתחה. לחצי שוב על הצבע להפעלה.");
+          }
         }
       } else {
         stopGuideAudio();
@@ -912,6 +1178,52 @@
     audio.addEventListener("error", () => {
       button.disabled = true;
       status.textContent = "ההקלטה לא נטענה";
+    });
+    choices.forEach(choice => {
+      choice.disabled = false;
+      choice.addEventListener("click", async () => {
+        const next = choiceId(choice);
+        if (next === guideChoice && !button.disabled) { button.click(); return; }
+        choices.forEach(item => item.disabled = true);
+        const wasDisabled = button.disabled;
+        button.disabled = true;
+        status.textContent = "בודקת את ההקלטה שנבחרה";
+        try {
+          const response = await fetch(guideSources[next], { method: "HEAD", cache: "no-store" });
+          if (!response.ok) throw new Error("missing guide");
+          if (activeGuideAudio === audio) stopGuideAudio();
+          // A pause also leaves a fade pending. Wait for either kind of fade
+          // before replacing the source, so it cannot stop the next recording.
+          if (mediaFades.has(audio)) {
+            await new Promise(resolve => {
+              const wait = window.setInterval(() => {
+                if (!mediaFades.has(audio)) { window.clearInterval(wait); resolve(); }
+              }, 40);
+            });
+          }
+          if (isProtection && !panel.closest(".scene")?.classList.contains("is-active")) return;
+          audio.pause();
+          audio.src = guideSources[next];
+          audio.load();
+          panel.dataset.audioSrc = guideSources[next];
+          guideChoice = next;
+          renderGuideChoices();
+          try { localStorage.setItem(guideChoiceKey, next); } catch (_) {}
+          button.setAttribute("aria-pressed", "false");
+          button.querySelector("span").textContent = "▶";
+          button.disabled = false;
+          status.textContent = "הקול והמוזיקה מוכנים";
+          button.click();
+        } catch (_) {
+          button.disabled = wasDisabled;
+          status.textContent = "ההקלטה שבחרת לא נטענה. אפשר לנסות שוב או להפעיל את הקיימת";
+          const accessibleStatus = panel.querySelector("[data-shower-status]");
+          if (accessibleStatus) accessibleStatus.textContent = status.textContent;
+          showToast("ההנחיה לא נטענה. אפשר לנסות שוב או לבחור בצבע השני.");
+        } finally {
+          choices.forEach(item => item.disabled = false);
+        }
+      });
     });
   });
 
@@ -930,7 +1242,6 @@
     const actual = Array.isArray(movements)
       ? movements.filter((item) => item?.entryPhrase && item?.exitPhrase)
       : [];
-    const visible = actual;
     const wall = document.getElementById("movementShareWall");
     if (!wall) return;
     const content = document.getElementById("movementFlowContent");
@@ -938,58 +1249,52 @@
     const signature = JSON.stringify(actual.map(item => [item.entryPhrase, item.exitPhrase]));
     if (signature === lastMovementSignature) return;
     lastMovementSignature = signature;
+    const occurrences = new Map();
+    const words = actual.flatMap(({entryPhrase, exitPhrase}) => {
+      const pair = JSON.stringify([entryPhrase, exitPhrase]);
+      const occurrence = (occurrences.get(pair) || 0) + 1;
+      occurrences.set(pair, occurrence);
+      return [`נִכְנַסְתִּי עִם ${entryPhrase}`, `אֲנִי יוֹצֵאת עִם ${exitPhrase}`].map((word, index) => ({
+        word, id: JSON.stringify([pair, occurrence, index]),
+        pairId: JSON.stringify([pair, occurrence]), phase: index === 0 ? "entry" : "exit"
+      }));
+    });
+    window.dispatchEvent(new CustomEvent("movement-voice-words", { detail: words }));
     wall.dataset.density = actual.length > 18 ? "many" : actual.length > 8 ? "medium" : "few";
     document.getElementById("movementShareCount").textContent = actual.length === 1 ? "שיתוף אחד בחדר" : actual.length ? `${actual.length} שיתופים בחדר` : "";
-    content.replaceChildren();
-    window.KEREN_MOVEMENT_WAVE?.setMovements(actual);
     if (!actual.length) {
+      content.replaceChildren();
       const waiting = document.createElement("p");
       waiting.className = "movement-field-empty";
       waiting.textContent = "השיתופים יופיעו כאן אחרי שהמשתתפות ישלחו אותם.";
       content.appendChild(waiting);
     }
-    visible.forEach((item, index) => {
+    content.querySelector(".movement-field-empty")?.remove();
+    while (content.children.length > actual.length) content.lastElementChild.remove();
+    actual.forEach((item, index) => {
+      const previous = content.children[index];
+      const entryText = `נכנסתי עם ${item.entryPhrase}`;
+      const exitText = `אני יוצאת עם ${item.exitPhrase}`;
+      if (previous?.firstElementChild?.textContent === entryText &&
+          previous?.lastElementChild?.textContent === exitText) return;
       const pair = document.createElement("div");
       pair.className = "movement-share";
-      pair.style.setProperty("--share-index", String(index));
+      pair.setAttribute("role", "listitem");
       const entry = document.createElement("span");
       entry.className = "movement-entry";
-      entry.textContent = `נכנסתי עם ${item.entryPhrase}`;
+      entry.textContent = entryText;
       const exit = document.createElement("span");
       exit.className = "movement-exit";
-      exit.textContent = `אני יוצאת עם ${item.exitPhrase}`;
+      exit.textContent = exitText;
       pair.append(entry, exit);
-      content.appendChild(pair);
+      if (previous) previous.replaceWith(pair);
+      else content.appendChild(pair);
     });
     const note = document.getElementById("movementFieldNote");
     if (note) note.textContent = actual.length
       ? `${actual.length} תנועות אנונימיות כבר נוכחות על המסך. אותו קישור נשאר פתוח לעוד משתתפות.`
       : "השיתופים יופיעו כאן אחרי שהמשתתפות ישלחו אותם. אפשר גם להישאר עם הדברים במחברת.";
   }
-
-  document.getElementById("toggleMovementMotion").addEventListener("click", (event) => {
-    const paused = document.getElementById("movementShareWall").classList.toggle("is-motion-paused");
-    window.KEREN_MOVEMENT_WAVE?.setPaused(paused);
-    event.currentTarget.setAttribute("aria-pressed", String(paused));
-    event.currentTarget.textContent = paused ? "להמשיך את תנועת המילים" : "לעצור את תנועת המילים";
-  });
-
-  const movementTranscript = document.getElementById("movementTranscript");
-  const transcriptToggle = document.getElementById("toggleMovementTranscript");
-  function syncMovementReadingView() {
-    const open = movementTranscript.open;
-    const wall = document.getElementById("movementShareWall");
-    wall.classList.toggle("is-reading-shares", open);
-    transcriptToggle.setAttribute("aria-expanded", String(open));
-    transcriptToggle.textContent = open ? "לחזור לגל השיתופים" : "כל השיתופים בלי תנועה";
-    document.getElementById("toggleMovementMotion").hidden = open;
-    window.KEREN_MOVEMENT_WAVE?.setPaused(open || wall.classList.contains("is-motion-paused"));
-  }
-  transcriptToggle.addEventListener("click", () => {
-    movementTranscript.open = !movementTranscript.open;
-    syncMovementReadingView();
-  });
-  movementTranscript.addEventListener("toggle", syncMovementReadingView);
 
   function renderGroupSummary(summary) {
     renderMovementField(summary.movements);
@@ -1184,12 +1489,37 @@
     return closingSongs.find((song) => song.id === selectedId) || null;
   }
 
+  const songLibrarySearch = document.getElementById('songLibrarySearch');
+  const songsWithPublicLyrics = new Set(manualSongs.filter((song) => song.lyricWords?.length).map((song) => song.youtubeId)).size;
+  let privateSongWordLists = {};
+  let privateSongWordsRequest;
+
+  document.getElementById('songLibraryReview').addEventListener('toggle', (event) => {
+    if (!event.currentTarget.open || !facilitatorToken || privateSongWordsRequest) return;
+    privateSongWordsRequest = fetch(apiUrl('/api/private-song-words'), {
+      headers: { Authorization: `Bearer ${facilitatorToken}` }
+    }).then(async (response) => {
+      if (!response.ok) throw new Error('Private song words unavailable');
+      privateSongWordLists = await response.json();
+      renderSongLibrary();
+    }).catch(() => { privateSongWordsRequest = undefined; });
+  });
+
+  const normaliseSongSearch = (text) => text.normalize('NFKD').toLowerCase()
+    .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
   function renderSongLibrary() {
     if (!songLibraryCards) return;
     const bag=reconcileClosingDeckBag();const remaining=new Set(bag.remaining);songDeckDots.querySelectorAll('span').forEach(dot=>dot.classList.toggle('is-used',!remaining.has(dot.dataset.songId)));
-    const normalise = text => String(text).normalize('NFKD').replace(/\p{M}/gu,'').toLocaleLowerCase();
-    const query=normalise(document.getElementById('songLibrarySearch')?.value||'').trim();
-    const songs=manualSongs.filter(song=>!query||normalise(song.title).includes(query));
+    const query = normaliseSongSearch(songLibrarySearch.value);
+    const terms = query.split(' ').filter(Boolean);
+    const songs = manualSongs.filter((song) => {
+      if (!query || normaliseSongSearch(song.title).includes(query)) return true;
+      const lyricWords = song.lyricWords || privateSongWordLists[song.youtubeId];
+      return lyricWords && terms.every((term) => lyricWords.some((word) =>
+        word === term || (term.length >= 3 && word.includes(term))
+      ));
+    });
     songLibraryCards.replaceChildren();
     songs.forEach(song=>{
       const card=document.createElement('article');card.className='song-library-card quality-חיבור';
@@ -1199,10 +1529,19 @@
       const choose=document.createElement('button');choose.type='button';choose.textContent='לבחור את השיר';choose.setAttribute('aria-label',`לבחור את השיר: ${song.title}`);
       choose.addEventListener('click',()=>{stopSound();renderClosingSong(song,true);});card.append(number,title,source,choose);songLibraryCards.appendChild(card);
     });
-    document.getElementById('songLibraryCount').textContent=query?`${songs.length} תוצאות מתוך ${manualSongs.length} רשומות בפלייליסט`:`כל ${manualSongs.length} הרשומות בפלייליסט השירים שלי`;
-    if(!songs.length){const empty=document.createElement('p');empty.textContent='לא נמצא שיר בשם הזה. אפשר לנסות מילה אחרת.';songLibraryCards.appendChild(empty);}
+    const resultCount = songs.length === 1 ? 'תוצאה אחת' : `${songs.length} תוצאות`;
+    const count = query ? `${resultCount} מתוך ${manualSongs.length} רשומות בפלייליסט` : `כל ${manualSongs.length} הרשומות בפלייליסט השירים שלי`;
+    const songsWithLyricSearch = songsWithPublicLyrics + Object.keys(privateSongWordLists).length;
+    document.getElementById('songLibraryCount').textContent = songsWithLyricSearch
+      ? `${count} · חיפוש לפי מילים זמין ב־${songsWithLyricSearch} שירים`
+      : count;
+    if (!songs.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'לא נמצאו תוצאות. אפשר לנסות מילה אחרת או לחפש לפי שם השיר.';
+      songLibraryCards.appendChild(empty);
+    }
   }
-  document.getElementById('songLibrarySearch').addEventListener('input',renderSongLibrary);
+  songLibrarySearch.addEventListener('input', renderSongLibrary);
 
   let youtubePlayer = null, youtubeReady = false, youtubeVideo = '', youtubeFade = null;
   let youtubeApiPromise = null, youtubeLoadSequence = 0, youtubeMetadataId = '';
@@ -1377,8 +1716,9 @@
 
   closingSongPlay.addEventListener("click", async () => {
     if (youtubeVideo) {
+      if (youtubeFade) return;
       if (closingSongPlay.getAttribute('aria-pressed') === 'true') { stopYoutube(); closingSongPlay.setAttribute('aria-pressed','false'); }
-      else { if(youtubeFade){clearInterval(youtubeFade);youtubeFade=null;} youtubeCommand('setVolume',[100]); youtubeCommand('playVideo'); closingSongStatus.textContent='פותחת את הנגן. אם ההשמעה לא מתחילה, לחצי על כפתור ההפעלה שבתוכו.'; }
+      else { youtubeCommand('setVolume',[100]); youtubeCommand('playVideo'); closingSongStatus.textContent='פותחת את הנגן. אם ההשמעה לא מתחילה, לחצי על כפתור ההפעלה שבתוכו.'; }
       return;
     }
     if (!closingSongAudio.src || closingSongPlay.disabled) return;

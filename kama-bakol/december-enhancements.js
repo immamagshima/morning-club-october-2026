@@ -1,0 +1,2 @@
+/* כל הזכויות שמורות © 2026, קרן בן עמי, אמא מגשימה */
+(()=>{const field=document.querySelector('#movementField');document.querySelector('.portal-replay')?.addEventListener('click',()=>{field.classList.add('portal-reset');requestAnimationFrame(()=>requestAnimationFrame(()=>field.classList.remove('portal-reset')));});})();

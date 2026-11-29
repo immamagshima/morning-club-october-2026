@@ -1,0 +1,47 @@
+(()=>{'use strict';
+const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+const n=Number(params.get('until')),until=Number.isInteger(n)&&n>=1&&n<=9?n:1;
+const advanced=params.get('advanced')==='1';
+const moves=window.bodyMorningMoves.slice(0,until);if(advanced)moves.push(window.bodyMorningMoves[9]);
+const room=params.get('room')||'kama-bakol-club-2026',key=`bodyMorning:v1:${room}:${until}:${advanced}`;
+let index=-1,mode='intro',phase=0,remaining=0,deadline=0,tick=null,duration=60;
+const visited=new Set();let lastFocus=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){try{sessionStorage.setItem(key,JSON.stringify({index,mode,phase,visited:[...visited]}));}catch{}}
+try{const s=JSON.parse(sessionStorage.getItem(key));if(s&&Number.isInteger(s.index)&&s.index>=-1&&s.index<moves.length&&['intro','learn','practice','end'].includes(s.mode)){index=s.index;mode=s.mode;phase=Number.isInteger(s.phase)&&s.phase>=0&&s.phase<(moves[index]?.phases.length||1)?s.phase:0;for(const v of s.visited||[])if(Number.isInteger(v)&&v>=0&&v<moves.length)visited.add(v);}}catch{}
+function stop(){if(tick)clearInterval(tick);tick=null;deadline=0;}
+function showTime(){if(!$('clock'))return;$('clock').textContent=`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`;}
+function resetTime(){stop();remaining=duration;showTime();if($('toggleTimer'))$('toggleTimer').textContent='מתחילות';if($('timerStatus'))$('timerStatus').textContent='הזמן מתחיל רק כשתבחרי.';}
+function timerToggle(){if(tick){remaining=Math.max(0,Math.ceil((deadline-performance.now())/1000));stop();showTime();$('toggleTimer').textContent='ממשיכות';$('timerStatus').textContent='בהשהיה';return;}if(!remaining)remaining=duration;deadline=performance.now()+remaining*1000;$('toggleTimer').textContent='השהיה';$('timerStatus').textContent='מתרגלות בקצב שלנו';tick=setInterval(()=>{remaining=Math.max(0,Math.ceil((deadline-performance.now())/1000));showTime();if(remaining===0){stop();$('toggleTimer').textContent='שוב';$('timerStatus').textContent='הזמן הסתיים. נחות רגע, וממשיכות כשמתאים.';}},200);}
+let stopAnimation=()=>{};
+function render(focus=true){stopAnimation();stopAnimation=()=>{};stop();save();document.body.dataset.state=mode;$('stage').innerHTML='';$('back').disabled=mode==='intro';$('overview').hidden=mode==='intro';
+if(mode==='intro'){
+$('stage').innerHTML=`<p class="eyebrow">בוקר טוב, גוף שלי</p><h1>עוד תנועה.<br><em>עוד היכרות עם הגוף.</em></h1><p class="intro-copy">היום נפגוש ${moves.length===1?'תנועה אחת':moves.length+' תנועות'} מתוך הרצף שלנו.<br>לומדות, מתנסות, ומחברות למה שכבר מוכר.</p><div class="sequence-preview">${moves.map(m=>'<span>'+esc(m.title)+'</span>').join('')}</div><div class="note"><p>מתחילות לאט. נושמות בחופשיות. הטווח שלך קובע.</p></div><p class="quiet">אפשר להקטין תנועה, לשבת, לצפות או לדלג. כאב, סחרחורת או נימול הם סימן לעצור.</p>`;
+$('progress').textContent='מתחילות';$('next').textContent='לתנועה הראשונה';
+}else if(mode==='end'){
+$('stage').innerHTML=`<p class="eyebrow">הרצף של היום הושלם</p><h1>הגוף כבר פגש.<br><em>בפעם הבאה נחזור.</em></h1><p class="intro-copy">נעמוד או נשב רגע בנוחות.<br>מה את מרגישה עכשיו בכפות הרגליים, בכתפיים או בנשימה?</p><div class="trace">${visited.size} תנועות פגשנו היום. גם תנועה קטנה ומותאמת היא חלק מהרצף.</div><p class="mark">לוקחות אל היום איכות אחת מהתרגול.</p><div class="endlogo"><img src="body-assets/brand-signature.png" alt="קרן בן עמי, אמא מגשימה"></div>`;
+$('progress').textContent='נפגשנו';$('next').textContent='חזרה לקמה איתי';
+}else{const m=moves[index];$('progress').textContent=`${index+1} מתוך ${moves.length}`;
+if(mode==='learn'){
+const text=`<div class="learn-copy"><div class="learn-grid"><section><h2>איך עושות</h2><p>${esc(m.how)}</p></section><section><h2>למה בתרגול</h2><p>${esc(m.why)}</p></section><section><h2>האיכות</h2><p>${esc(m.quality)}</p></section></div><div class="note"><p>${esc(m.cue)}</p></div></div>`;
+$('stage').innerHTML=`<p class="eyebrow">מכירות את התנועה</p><h1>${esc(m.title)}</h1><p class="dose">${esc(m.dose)}</p>${m.animation?`<div class="learn-with-motion">${text}<figure class="body-motion" aria-label="המחשה קווית של ${esc(m.title)}"><figcaption><strong class="motion-label">${esc(m.title)}</strong><button class="motion-replay" type="button">הפעלה שוב</button><button class="motion-pause" type="button" disabled>השהיה</button><span class="motion-status" role="status">המחשה קצרה</span></figcaption><canvas width="800" height="800" role="img" aria-label="המחשה של ${esc(m.title)}"></canvas><p class="motion-caption">המחשה של התנועה, בקצב שלך. החזרות נעשות יחד בתרגול.</p></figure></div>`:text}`;
+if(m.animation&&window.mountBodyAnimation)stopAnimation=window.mountBodyAnimation(document.querySelector('.body-motion'),m.animation);
+$('next').textContent='מתרגלות';
+}else{$('stage').innerHTML=`<div class="practice"><p class="eyebrow">עכשיו פוגשות בגוף</p><h1>${esc(m.title)}</h1><p class="phase">${esc(m.phases[phase])}</p><div class="note"><p>${esc(m.cue)}</p></div>${m.seconds&&!m.durationOptions?'<div class="timer"><span class="clock" id="clock" dir="ltr" role="timer" aria-label="זמן התרגול"></span><button id="toggleTimer" type="button">מתחילות</button><button id="resetTimer" type="button">איפוס זמן</button></div><p id="timerStatus" class="rest" role="status"></p>':''}${m.durationOptions?'<div class="timer"><button id="oneMinute" aria-pressed="true" type="button">דקה</button><button id="twoMinutes" aria-pressed="false" type="button">שתי דקות</button><span class="clock" id="clock" dir="ltr" role="timer" aria-label="זמן התרגול"></span><button id="toggleTimer" type="button">מתחילות</button><button id="resetTimer" type="button">איפוס זמן</button></div><p id="timerStatus" class="rest" role="status"></p>':''}<p class="quiet">בקצב שלך. אפשר להקטין, לנוח או לצפות.</p></div>`;
+if(m.seconds||m.durationOptions){duration=m.seconds||60;resetTime();$('toggleTimer').onclick=timerToggle;$('resetTimer').onclick=resetTime;if(m.durationOptions){for(const [id,seconds]of [['oneMinute',60],['twoMinutes',120]])$(id).onclick=()=>{duration=seconds;resetTime();$('oneMinute').setAttribute('aria-pressed',String(seconds===60));$('twoMinutes').setAttribute('aria-pressed',String(seconds===120));};}}
+$('next').textContent=phase<m.phases.length-1?'לצד הבא':index<moves.length-1?'לתנועה הבאה':'מסיימות';
+}}
+if(focus)$('stage').focus({preventScroll:true});window.scrollTo(0,0);requestAnimationFrame(()=>{const figure=document.querySelector('.body-motion');if(figure&&innerWidth<=800&&innerHeight<900)figure.scrollIntoView({block:'start',behavior:'instant'});updateScrollCue();});
+}
+function updateScrollCue(){const bottom=document.querySelector('.bottom').getBoundingClientRect().top;const last=$('stage').lastElementChild;const end=last?last.getBoundingClientRect().bottom:0;$('moreCues').hidden=mode!=='learn'||end<bottom-4;}
+$('moreCues').onclick=()=>window.scrollBy({top:Math.max(140,innerHeight*.45),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});window.addEventListener('scroll',updateScrollCue,{passive:true});window.addEventListener('resize',updateScrollCue);
+function leave(){stopAnimation();stop();if(window.parent!==window){parent.postMessage({type:'body-morning:close'},location.origin);}else{const u=new URL('./',location.href);u.searchParams.set('room',room);location.assign(u.href);}}
+$('next').onclick=()=>{if(mode==='intro'){index=0;mode='learn';phase=0;}else if(mode==='learn'){mode='practice';phase=0;}else if(mode==='practice'){if(phase<moves[index].phases.length-1)phase++;else{visited.add(index);if(index===moves.length-1)mode='end';else{index++;mode='learn';phase=0;}}}else return leave();render();};
+$('back').onclick=()=>{if(mode==='end'){mode='practice';phase=moves[index].phases.length-1;}else if(mode==='practice'){if(phase>0)phase--;else mode='learn';}else if(mode==='learn'){if(index===0){mode='intro';index=-1;}else{index--;mode='practice';phase=moves[index].phases.length-1;}}render();};
+$('return').onclick=leave;$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('fullscreen').textContent='מסך מלא לא זמין';}};
+$('overview').onclick=()=>{lastFocus=document.activeElement;$('sequenceList').innerHTML=moves.map((m,i)=>`<button type="button" data-index="${i}" aria-current="${index===i}">${i+1}. ${esc(m.title)}</button>`).join('');for(const b of $('sequenceList').querySelectorAll('button'))b.onclick=()=>{index=Number(b.dataset.index);mode='learn';phase=0;$('sequence').close();render();};$('sequence').showModal();};
+$('closeSequence').onclick=()=>$('sequence').close();$('sequence').addEventListener('close',()=>lastFocus?.focus());
+document.addEventListener('keydown',e=>{if(e.target.matches('button,select,a,summary,input')||$('sequence').open)return;if(e.key==='ArrowLeft'){e.preventDefault();$('next').click();}if(e.key==='ArrowRight'&&!$('back').disabled){e.preventDefault();$('back').click();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&tick){remaining=Math.max(0,Math.ceil((deadline-performance.now())/1000));stop();showTime();if($('toggleTimer'))$('toggleTimer').textContent='ממשיכות';if($('timerStatus'))$('timerStatus').textContent='בהשהיה';}});
+render(false);
+})();

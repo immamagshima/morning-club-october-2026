@@ -532,3 +532,4 @@ window.KAMA_INSPIRATION_THEMES = [
   ]
 }
 ];
+

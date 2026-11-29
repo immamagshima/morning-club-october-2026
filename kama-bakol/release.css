@@ -666,3 +666,73 @@ html:fullscreen .minute-before[data-scene="drain"] .drain-scene .timer-field.has
 .minute-before .selfie-capture-preview img{display:block;width:100%;max-width:100%;height:auto;border-radius:8px;box-shadow:0 6px 25px #38272e22}
 .minute-before .selfie-capture-preview figcaption{margin:16px auto 24px}
 .minute-before #captureGroupSelfie{min-height:48px;margin:10px auto 0}
+
+/* Shower guidance: existing sound-palette language, isolated to this player. */
+.minute-before .shower-color-player{width:auto;max-width:100%;display:block;margin-top:14px;padding:0;border:0;box-shadow:none;background:transparent}
+.minute-before .shower-guide-palette{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:20px;padding:10px 6px}
+.minute-before .shower-guide-palette .opening-color-choice{width:64px;height:64px;min-width:64px;min-height:64px;text-decoration:none}
+.minute-before .shower-guide-palette .shower-record-link{color:#b62360;border:1px solid #b6236040;box-shadow:0 5px 0 #38272e12}
+.minute-before .shower-guide-palette .opening-color-choice:disabled{opacity:.45;cursor:wait}
+@media(max-width:600px){.minute-before .shower-guide-palette{gap:18px}.minute-before .shower-guide-palette .opening-color-choice{width:60px;height:60px;min-width:60px;min-height:60px}}
+
+/* Protection uses the same guidance palette as the inner shower. */
+.minute-before .protection-color-choice{grid-template-columns:1fr}
+
+/* Keep the existing authorized new-morning control visible in narrow windows. */
+.minute-before .top-actions #newMorningButton:not([hidden]){display:inline-flex}
+.minute-before .top-actions #newMorningButton > span:last-child{display:inline;white-space:nowrap}
+
+/* Keep the drainage title and instruction visible after starting the timer. */
+.minute-before .drain-scene .scene-inner:has(.timer-field.has-started) > .eyebrow,
+.minute-before .drain-scene .scene-inner:has(.timer-field.has-started) > h2,
+.minute-before .drain-scene .scene-inner:has(.timer-field.has-started) > .lead{opacity:1;pointer-events:auto}
+.minute-before .drain-scene .timer-field.has-started{position:relative;inset:auto;min-height:280px}
+html:fullscreen .minute-before[data-scene="drain"] .drain-scene .timer-field.has-started,
+.minute-before.presentation-fallback[data-scene="drain"] .drain-scene .timer-field.has-started{inset:auto}
+@media(max-width:520px){.minute-before .drain-scene .timer-field.has-started{min-height:390px}}
+
+/* Give the animated writing more room while keeping the title above it. */
+.minute-before[data-scene="drain"]:is(:fullscreen *, .presentation-fallback) .drain-scene .timer-field.has-started {
+  min-height: clamp(390px, 58dvh, 650px);
+}
+
+@media (min-width: 768px) {
+  .minute-before[data-scene="drain"]:is(:fullscreen *, .presentation-fallback) .drain-scene .drain-words span {
+    scale: 1.15;
+  }
+}
+
+/* Keep the sound choices clear of the timer controls before starting. */
+.minute-before .drain-scene .timer-field:not(.has-started) .drain-sound-choices {
+  grid-column: 1 / -1;
+  grid-row: 4;
+}
+
+.minute-before[data-scene="drain"]:is(:fullscreen *, .presentation-fallback) .drain-scene .scene-inner > :is(.eyebrow, h2, .lead) {
+  padding-inline: clamp(16px, 3vw, 48px);
+  box-sizing: border-box;
+}
+
+/* The final projection keeps each pair readable while new pairs arrive. */
+.minute-before #movementShareWall.is-reading-shares .movement-flow-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+.minute-before #movementShareWall.is-reading-shares .movement-share {
+  justify-content: start;
+  border: 1px solid #d0c2b1;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: clamp(18px, 2vw, 27px);
+  animation: none;
+}
+.minute-before #movementShareWall.is-reading-shares .movement-field-empty {
+  grid-column: 1 / -1;
+}
+@media (max-width: 700px) {
+  .minute-before #movementShareWall.is-reading-shares .movement-flow-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

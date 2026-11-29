@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-29",
+  "responsive_checks": 105,
+  "viewport_sizes": [
+    [
+      320,
+      568
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      1024,
+      768
+    ],
+    [
+      1440,
+      900
+    ]
+  ],
+  "horizontal_overflow": 0,
+  "broken_scene_images": 0,
+  "runtime": "Latest deployed worker downloaded verbatim; D1 bindings and facilitator secret preserved. No schema or participant data changes.",
+  "excluded_experiments": [
+    "AI image generation unavailable due provider credits",
+    "Collective closing-choice voting remains local prototype",
+    "Inspiration shortlist remains pending item approval"
+  ],
+  "worker_sha256": "e403eb3577f8c5f5d0eda8d836e7c949de44349038b1c888bef68cc70beee1f7"
+}

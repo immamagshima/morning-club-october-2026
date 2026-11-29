@@ -38,6 +38,7 @@
     if (entry) entry.value = "";
     if (exit) exit.value = "";
     document.getElementById('participantWord').value = '';
+    document.getElementById('intentionReuseConsent').checked = false;
     document.getElementById('personalShift').hidden = true;
     document.getElementById('personalShift').textContent = '';
     status.textContent = "החדר נפתח לבוקר חדש. כל מה שנשאר מאתמול נוקה.";
@@ -54,16 +55,29 @@
   }
 
   function showStep(sceneId) {
-    if (sceneId === "threshold") clearPreviousMorningDraft();
     const notebookScenes = {
+      "threshold": ["קמה", "בקול.", "מתחילות יחד. הקישור מתקדם אוטומטית עם המסך של קרן."],
+      "opening-song": ["רגע לפני", "הבוקר.", "הניחי לטלפון והקשיבי יחד איתנו."],
+      "arrival-sleep": ["איך", "ישנתי?", "תני במחברת מקום לאיכות השינה שלך הלילה."],
+      "arrival-energy": ["איך", "קמתי?", "כתבי במחברת איך את נכנסת לבוקר הזה."],
       "arrival-add": ["מה אני", "מוסיפה?", "כתבי במחברת עד שקרן תפתח את השאלה הבאה."],
       "arrival-release": ["מה אני", "מורידה?", "כתבי במחברת עד שקרן תפתח את השאלה הבאה."],
       "arrival-preserve": ["מה עבד,", "ואני משמרת?", "כתבי במחברת עד שקרן תפתח את הפעימה הבאה."],
-      "focus-intention": ["מה הכוונה שלי", "להיום?", "כתבי מילה אחת או משפט קצר שיזכירו לך לאן את רוצה לכוון היום את תשומת הלב."]
+      "drain": ["נותנת למילים", "לצאת.", "כתבי במחברת את מה שעולה, בלי לערוך ובלי להסביר. הכתיבה נשארת אצלך."],
+      "supplements-example": ["איך מחזקות", "את הכוונה?", "הביטי בדוגמה שעל המסך. זרם ההשראה ייפתח כאן אוטומטית בשלב הכתיבה."],
+      "gratitude-technique": ["נותנת מקום", "להודיה.", "הקשיבי להנחיה שעל מסך הקבוצה."],
+      "gratitude-practice": ["על מה אני", "מודה היום?", "כתבי במחברת את ההודיות שלך. הכתיבה נשארת אצלך."],
+      "shower": ["מקלחת", "פנימית.", "הטלפון יכול לנוח. הצטרפי להנחיה שעל המסך."],
+      "protection": ["הגנה", "אנרגטית.", "הטלפון יכול לנוח. הצטרפי להנחיה שעל המסך."],
+      "planning": ["הבוקר פוגש", "את היום שלי.", "תני במחברת מקום למה שחשוב לך לקחת אל היום."],
+      "closing-song": ["שיר", "לדרך.", "הקשיבי יחד איתנו לשיר הסגירה שנבחר."],
+      "selfie": ["רגע", "למזכרת.", "הצטרפי לרגע המזכרת שעל המסך, רק אם מתאים לך."],
+      "whatsapp-share": ["לוקחת את הבוקר", "אל החיים.", "אפשר לשתף בקבוצת המועדון איך היה לך ואיך את מתחילה את היום, במילים שלך."]
     };
-    const active = sceneId === "supplements-flow" ? "supplements" : ["focus", "focus-intention", "focus-collective"].includes(sceneId) ? "focus"
+    const active = sceneId === "supplements-flow" ? "supplements"
+      : ["focus", "focus-intention", "focus-collective"].includes(sceneId) ? "focus"
       : sceneId === "closing" ? "closing"
-        : "waiting";
+      : notebookScenes[sceneId] ? "notebook" : "waiting";
     if (active !== visibleStep) {
       visibleStep = active;
       status.textContent = "";
@@ -115,26 +129,45 @@
 
   const wordForm = document.getElementById("participantWordForm");
   const wordInput = document.getElementById("participantWord");
+  const reuseConsent = document.createElement("input");
+  reuseConsent.type = "checkbox";
+  reuseConsent.id = "intentionReuseConsent";
+  reuseConsent.setAttribute("aria-describedby", "intentionReuseHelp");
+  const reuseLabel = document.createElement("label");
+  reuseLabel.htmlFor = reuseConsent.id;
+  reuseLabel.style.cssText = "display:flex;align-items:flex-start;gap:.6rem;text-align:start;cursor:pointer";
+  reuseConsent.style.cssText = "flex:none;width:1.3rem;height:1.3rem;accent-color:#163fad";
+  reuseLabel.append(reuseConsent, "כן, אני מסכימה שתשתמשו בכוונה שלי בעילום שם ליצירה במועדון ובשגרת הבוקר.");
+  const reuseHelp = document.createElement("p");
+  reuseHelp.id = "intentionReuseHelp";
+  reuseHelp.textContent = "הכוונה שלך יכולה לתת למישהי אחרת מילים שהיא חיפשה. מדי פעם נבחר כוונה אחת שתהפוך למנטרה, לשיר או לתרגול. כל כוונה מוזמנת למסך המשותף, גם אם לא בחרת לתת רשות להמשך יצירה.";
+  wordForm.querySelector("button").before(reuseHelp, reuseLabel);
   wordForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const word = wordInput.value.trim().replace(/\s+/g, " ");
-    if (!word) return;
+    if (!word || reuseConsent.disabled) return;
     const button = wordForm.querySelector("button");
     button.disabled = true;
+    reuseConsent.disabled = true;
+    const creativeConsent = reuseConsent.checked;
     status.dataset.kind="pending";
     status.textContent = "שולחת...";
 
     try {
-      await sendParticipantState({ focusWord: word });
+      await sendParticipantState({ focusWord: word, creativeConsent });
+      reuseConsent.checked = false;
+      wordInput.value = "";
       status.dataset.kind="success";
-      status.textContent = `המילה „${word}” נכנסה לחדר, ותופיע עכשיו בתוך שדה הכוונות שכולן בונות יחד.`;
+      status.textContent = creativeConsent
+        ? "הכוונה עלתה למסך המשותף. תודה שנתת לה אפשרות להפוך ליצירה בעילום שם."
+        : "הכוונה עלתה למסך המשותף.";
     } catch (_) {
       saveLocalWord(word);
       status.dataset.kind="error";
       status.textContent = `המילה „${word}” נשמרה רק אצלך ולא עלתה לחדר. נסי שוב.`;
     }
 
-    wordInput.value = "";
+    reuseConsent.disabled = false;
     button.disabled = false;
     wordInput.focus();
   });
@@ -157,9 +190,12 @@
     }
   });
 
+  let sessionPollRunning = false;
   async function refreshSession() {
+    if (sessionPollRunning) return;
+    sessionPollRunning = true;
     try {
-      const response = await fetch(apiUrl("/api/session-state"), { cache: "no-store" });
+      const response = await fetch(apiUrl("/api/session-state"), { cache: "no-store", signal: AbortSignal.timeout(8000) });
       if (!response.ok) throw new Error("Room unavailable");
       const room = await response.json();
       document.getElementById("roomConnection").textContent = "מחוברת לחדר החי";
@@ -170,9 +206,15 @@
       showStep(room.sceneId);
     } catch (_) {
       document.getElementById("roomConnection").textContent = "מחכה לחיבור לחדר";
-      showStep("waiting");
+      // Keep the current form and unsent writing visible while reconnecting.
+    } finally {
+      sessionPollRunning = false;
     }
   }
   refreshSession();
   window.setInterval(refreshSession, 1500);
+  window.addEventListener("online", refreshSession);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshSession();
+  });
 })();
