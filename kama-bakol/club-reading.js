@@ -1,4 +1,7 @@
 (() => {
+  // Keren, 2026-11-30: robotic reading disabled. A replacement requires her listening approval.
+  const liveReadingApproved = false;
+  if (!liveReadingApproved) return;
   const endpoint = 'http://127.0.0.1:8767';
   let current;
   function reader(kind, buttonId, statusId, eventName) {
