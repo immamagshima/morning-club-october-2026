@@ -51,21 +51,23 @@
     dialogMusic.textContent = playing ? 'Ⅱ לעצור נעימה' : '♫ נעימת רקע';
   }
   function fadeMusic(duration = 1000) {
-    ++request; cancelAnimationFrame(musicFrame);
+    musicWanted=false; ++request; cancelAnimationFrame(musicFrame);
     if (music.paused) {musicFading=false;return;}
     musicFading=true;
     const began = performance.now(), from = music.volume;
     function fade(now) { const p = Math.min(1, (now - began) / duration); music.volume = from * (1 - p); if (p < 1) musicFrame = requestAnimationFrame(fade); else { music.pause(); music.volume = .2; musicFading=false; } }
     musicFrame = requestAnimationFrame(fade);
   }
+  let musicWanted=false;
   async function playMusic() {
+    musicWanted=true;
     window.dispatchEvent(new Event('focus-voice-stop'));
     window.dispatchEvent(new CustomEvent('morning-ritual-audio',{detail:'intentions'}));
     cancelAnimationFrame(musicFrame); musicFading=false; const token = ++request;
     music.volume = .2;
     // Other players keep their own stop/fade behavior.
     document.querySelectorAll('audio').forEach(a => window.KAMA_AUDIO_FADE.pause(a));
-    try { await music.play(); if (token !== request) { music.pause(); return; } syncMusic(); }
+    try { await music.play(); if (token !== request) { if(!musicWanted&&!musicFading)fadeMusic(); return; } syncMusic(); }
     catch (_) { status.textContent = 'הנעימה לא נפתחה. אפשר לנסות שוב או להמשיך בשקט.'; }
   }
   function toggleMusic() { if (!music.paused) fadeMusic(); else playMusic(); }
