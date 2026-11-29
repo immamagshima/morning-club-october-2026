@@ -736,3 +736,16 @@ html:fullscreen .minute-before[data-scene="drain"] .drain-scene .timer-field.has
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Shared stories: a quiet, irregular paper composition. */
+.minute-before #movementShareWall .movement-share{padding:28px 30px 32px;gap:17px;background:#f5e9df;border-radius:2px 35px 3px 8px;box-shadow:0 9px 23px #654c3510;font-weight:400;border:0;isolation:isolate}
+.minute-before #movementShareWall .movement-share:nth-child(3n+2){background:#eee7ee;border-radius:28px 3px 18px 2px}
+.minute-before #movementShareWall .movement-share:nth-child(3n){background:#f1edda;border-radius:2px 20px 3px 30px}
+.minute-before #movementShareWall .movement-share::before{content:'';position:absolute;inset:0;z-index:-1;background:#fffaf066;clip-path:polygon(0 0,100% 0,100% 4%,78% 2%,56% 4%,32% 2%,0 5%);pointer-events:none}
+.minute-before #movementShareWall .movement-entry{font-weight:400;color:#72636c;font-size:.73em}
+.minute-before #movementShareWall .movement-exit{font-weight:400;line-height:1.55;color:#493347}
+.minute-before #movementShareWall .movement-share::after{width:72px;height:1px;background:#bb758759;transform:rotate(-5deg)}
+.minute-before #movementShareWall .movement-flow-content{align-items:center;gap:32px 28px}
+@media(max-width:700px){.minute-before #movementShareWall .movement-share{padding:22px 20px;max-width:100%}}
+
+.closing-votes{width:min(880px,100%);margin:24px auto 30px;text-align:center}.closing-votes>p{font:400 20px/1.5 Polin,sans-serif}.closing-vote-field{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.closing-vote-paper{display:flex;flex-direction:column;gap:8px;padding:18px 12px;background:#eee6e9;border-radius:2px 26px 4px 3px;border-bottom:2px solid #bb8a9b;color:#594451}.closing-vote-paper:nth-child(even){background:#efeadb}.closing-vote-paper strong{font:400 40px/1 Polin,sans-serif}.closing-vote-paper span{font:400 21px/1.4 Polin,sans-serif}.closing-vote-paper.is-leading{border-bottom-color:#163fad;color:#163fad}.closing-vote-status{min-height:30px;font-size:17px!important}@media(max-width:600px){.closing-vote-field{grid-template-columns:repeat(2,minmax(0,1fr))}}

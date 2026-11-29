@@ -68,9 +68,14 @@
     select.append(...Array.from(waitingMantras.options, option => option.cloneNode(true)));
     const audio = dialog.querySelector('audio');
     const status = dialog.querySelector('[role="status"]');
-    const selectTrack = () => {
+    let selectionRevision=0;
+    const selectTrack = async () => {
+      const revision=++selectionRevision,src=select.value,playing=!audio.paused;
       status.textContent = '';
-      audio.src = select.value;
+      await window.KAMA_AUDIO_FADE.pause(audio);
+      if(revision!==selectionRevision)return;
+      audio.src = src;
+      if(playing)window.KAMA_AUDIO_FADE.play(audio).catch(()=>{status.textContent='אפשר להפעיל את המנטרה בנגן.';});
     };
     select.addEventListener('change', selectTrack);
     selectTrack();
@@ -78,7 +83,7 @@
     audio.addEventListener('error', () => {
       status.textContent = 'המנטרה לא נטענה. אפשר לבחור מנטרה אחרת.';
     });
-    dialog.addEventListener('close', () => audio.pause());
+    dialog.addEventListener('close', () => window.KAMA_AUDIO_FADE.pause(audio));
     make('מנטרות', () => dialog.showModal()).setAttribute('aria-haspopup', 'dialog');
   }
   if (window.kamaSurpriseFilms?.length) {

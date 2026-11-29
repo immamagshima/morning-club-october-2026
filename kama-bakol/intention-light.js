@@ -64,7 +64,7 @@
     cancelAnimationFrame(musicFrame); musicFading=false; const token = ++request;
     music.volume = .2;
     // Other players keep their own stop/fade behavior.
-    document.querySelectorAll('audio').forEach(a => { if (!a.paused) a.pause(); });
+    document.querySelectorAll('audio').forEach(a => window.KAMA_AUDIO_FADE.pause(a));
     try { await music.play(); if (token !== request) { music.pause(); return; } syncMusic(); }
     catch (_) { status.textContent = 'הנעימה לא נפתחה. אפשר לנסות שוב או להמשיך בשקט.'; }
   }
@@ -196,7 +196,7 @@
   dialog.addEventListener('cancel', e=>{e.preventDefault();close();});
   pauseButton.addEventListener('click',()=>{
     paused=!paused; pauseButton.textContent=paused?'להמשיך':'להשהות';
-    if(paused){cancelAnimationFrame(frame);resumeMusic=!music.paused;++request;cancelAnimationFrame(musicFrame);musicFading=false;music.pause();}
+    if(paused){cancelAnimationFrame(frame);resumeMusic=!music.paused;fadeMusic(1200);}
     else {last=performance.now();if(resumeMusic)playMusic();frame=requestAnimationFrame(reduced.matches ? quietResume : tick);}
   });
   function quietResume(now){if(!running||paused)return;elapsed=Math.min(total,elapsed+now-last);last=now;updateMusic(elapsed);if(elapsed>=total){draw(total);finish();}else frame=requestAnimationFrame(quietResume);}

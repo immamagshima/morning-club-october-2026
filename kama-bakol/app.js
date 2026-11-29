@@ -179,6 +179,7 @@
   newMorningButton.addEventListener("click", resetMorningRoom);
 
   function setScene(index, options = {}) {
+    window.dispatchEvent(new CustomEvent("morning-ritual-audio",{detail:"scene-transition"}));
     closeExpandedFields();
     const filmDialog = document.getElementById("surpriseFilmDialog");
     if (filmDialog?.open) filmDialog.close();
@@ -303,6 +304,7 @@
     mediaFades.set(audio, { id, volume, finished, resolve });
     return finished;
   }
+  window.KAMA_AUDIO_FADE = { pause: fadeMedia, play: resumeMedia };
   const arrivalSongAudio = document.getElementById("arrivalSongAudio");
   const arrivalSongButton = document.getElementById("arrivalSongButton");
   const arrivalSongSelect = document.getElementById("arrivalSongSelect");
@@ -386,6 +388,7 @@
   }
 
   document.addEventListener("kama:play-surprise-film", () => {
+    window.dispatchEvent(new CustomEvent("morning-ritual-audio",{detail:"media-transition"}));
     stopSound();
     stopGuideAudio();
   });
@@ -590,7 +593,7 @@
 
   function updateLiveParticipantLink(sceneId) {
     if (!liveParticipantLinkBar) return;
-    liveParticipantLinkBar.hidden = !["focus-intention", "focus-collective", "closing"].includes(sceneId);
+    liveParticipantLinkBar.hidden = !["focus-intention", "focus-collective", "closing", "closing-song"].includes(sceneId);
     document.body.classList.toggle('has-live-link',!liveParticipantLinkBar.hidden);
     requestAnimationFrame(updateDockClearance);
   }

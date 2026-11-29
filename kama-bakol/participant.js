@@ -19,6 +19,7 @@
     supplements: document.getElementById("participantSupplements"),
     notebook: document.getElementById("participantNotebook"),
     focus: document.getElementById("participantFocus"),
+    celebration: document.getElementById("participantCelebration"),
     closing: document.getElementById("participantExit")
   };
   let personal = { focusWord: "", entryPhrase: "", exitPhrase: "" };
@@ -31,6 +32,7 @@
     roomResetHandled = true;
     personal = { focusWord: "", entryPhrase: "", exitPhrase: "" };
     inspiration?.reset();
+    document.querySelectorAll("[data-celebration-choice]").forEach(b=>b.setAttribute("aria-pressed","false"));
     localStorage.removeItem(`${PARTICIPANT_KEY}:state`);
     localStorage.removeItem(WORDS_KEY);
     const entry = document.getElementById("participantEntryPhrase");
@@ -70,12 +72,13 @@
       "shower": ["מקלחת", "פנימית.", "הטלפון יכול לנוח. הצטרפי להנחיה שעל המסך."],
       "protection": ["הגנה", "אנרגטית.", "הטלפון יכול לנוח. הצטרפי להנחיה שעל המסך."],
       "planning": ["הבוקר פוגש", "את היום שלי.", "תני במחברת מקום למה שחשוב לך לקחת אל היום."],
-      "closing-song": ["שיר", "לדרך.", "הקשיבי יחד איתנו לשיר הסגירה שנבחר."],
+      
       "selfie": ["רגע", "למזכרת.", "הצטרפי לרגע המזכרת שעל המסך, רק אם מתאים לך."],
       "whatsapp-share": ["לוקחת את הבוקר", "אל החיים.", "אפשר לשתף בקבוצת המועדון איך היה לך ואיך את מתחילה את היום, במילים שלך."]
     };
     const active = sceneId === "supplements-flow" ? "supplements"
       : ["focus", "focus-intention", "focus-collective"].includes(sceneId) ? "focus"
+      : sceneId === "closing-song" ? "celebration"
       : sceneId === "closing" ? "closing"
       : notebookScenes[sceneId] ? "notebook" : "waiting";
     if (active !== visibleStep) {
@@ -190,6 +193,20 @@
     }
   });
 
+  let voteSending = false;
+  document.querySelectorAll('[data-celebration-choice]').forEach(button=>button.addEventListener('click',async()=>{
+    if(voteSending || !generation)return;
+    voteSending=true;
+    const buttons=[...document.querySelectorAll('[data-celebration-choice]')];buttons.forEach(b=>b.disabled=true);
+    status.dataset.kind='pending';status.textContent='שולחת את הבחירה שלך...';
+    try {
+      const response=await fetch(apiUrl('/api/closing-votes'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({participantId,generation,choice:button.dataset.celebrationChoice})});
+      if(!response.ok)throw new Error('vote_unavailable');
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      status.dataset.kind='success';status.textContent='הבחירה שלך הצטרפה למסך המשותף. אפשר לשנות אותה.';
+    } catch (_) {status.dataset.kind='error';status.textContent='הבחירה לא נשלחה. נסי שוב בעוד רגע.';}
+    finally {voteSending=false;buttons.forEach(b=>b.disabled=false);}
+  }));
   let sessionPollRunning = false;
   async function refreshSession() {
     if (sessionPollRunning) return;
