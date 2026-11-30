@@ -1,0 +1,29 @@
+{
+  "name": "circle-garden-2026",
+  "account_id": "0da28a91b99f5b342d42e041634b7a97",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GARDEN",
+        "class_name": "Garden"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Garden"
+      ]
+    }
+  ]
+}
