@@ -19,6 +19,7 @@
 };
   const gratitudeTracks = {"01-breath": "תודה על הנשימה", "02-floor": "הרגליים על הרצפה", "03-hand": "היד שעזרה לי", "04-dawn": "תודה על השחר", "05-coffee": "תודה על הקפה", "06-laughter": "תודה על הצחוק", "07-music": "תודה על המוזיקה", "08-tears": "תודה על דמעות", "11-home": "תודה על הבית"};
   const drainGoldTracks = ['drain-gold-1', 'drain-gold-2'];
+  const ambientTracks = {'below-the-words-a': 'מתחת למילים · אמביינט עמוק'};
   let prefs = {};
   try { prefs = JSON.parse(localStorage.getItem(key)) || {}; } catch (_) {}
   const channels = new Map();
@@ -27,7 +28,7 @@
   let dateKey = localDate(), day = new Date().getDay(), editedDay = day, editedChannel = 'drain', revision = 0;
   function localDate(){const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;}
   function selected(context,d=day){return prefs[context]?.[d] || (d===day&&prefs.firstDate===localDate()?'flute-a':defaults[d]);}
-  function title(id){if(gratitudeTracks[id])return gratitudeTracks[id];if(museTracks[id])return museTracks[id];if(drainGoldTracks.includes(id))return `הדף יכול להחזיק · גולדן ${drainGoldTracks.indexOf(id)+1}`;if(id==='gratitude-gold')return 'תודה, בלחש';if(id==='silent')return 'ללא מוזיקה';const [name,version]=id.split('-');return `${instruments.find(i=>i[0]===name)?.[1]||'חליל'}${name==='flute'?'':version==='a'?' א׳':' ב׳'}`;}
+  function title(id){if(ambientTracks[id])return ambientTracks[id];if(gratitudeTracks[id])return gratitudeTracks[id];if(museTracks[id])return museTracks[id];if(drainGoldTracks.includes(id))return `הדף יכול להחזיק · גולדן ${drainGoldTracks.indexOf(id)+1}`;if(id==='gratitude-gold')return 'תודה, בלחש';if(id==='silent')return 'ללא מוזיקה';const [name,version]=id.split('-');return `${instruments.find(i=>i[0]===name)?.[1]||'חליל'}${name==='flute'?'':version==='a'?' א׳':' ב׳'}`;}
   function path(id){if(gratitudeTracks[id])return `assets/audio/gratitude/${id}.m4a`;if(museTracks[id])return `assets/audio/loops/${id}.m4a`;if(drainGoldTracks.includes(id))return `assets/audio/loops/${id}-mobile.m4a`;return `assets/audio/loops/${id}.mp3`;}
   function save(){try{localStorage.setItem(key,JSON.stringify(prefs));}catch(_) { status.textContent='הבחירה פעילה. הדפדפן אינו מאפשר לשמור אותה לפעם הבאה.'; }}
   const dialog=document.createElement('dialog');dialog.className='sound-drawer';dialog.id='soundDrawer';dialog.setAttribute('aria-labelledby','soundDrawerTitle');
@@ -139,6 +140,19 @@
       picker.id = 'drainSoundPicker';
       trigger.onclick = () => picker.showModal();
       picker.querySelector('[data-close]').onclick = () => picker.close();
+      const ambientHeading = document.createElement('h3');
+      ambientHeading.textContent = 'אמביינט עמוק';
+      const ambientChoices = document.createElement('div');
+      ambientChoices.className = 'drain-sound-tracks';
+      for (const track of Object.keys(ambientTracks)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'sound-choice-button';
+        button.textContent = title(track);
+        addChoice(button, track);
+      }
+      ambientChoices.append(...colors.children);
+      picker.querySelector('h3').before(ambientHeading, ambientChoices);
       for (const [track, name] of Object.entries(museTracks)) {
         const choice = document.createElement('button');
         choice.type = 'button';
@@ -186,7 +200,7 @@
       channel.colors = picker;
       for (const [label, tracks] of [
         ['הודיות בקול', ['gratitude-gold', ...Object.keys(gratitudeTracks)]],
-        ['נעימות בלי קול', colorTracks]
+        ['נעימות בלי קול', [...colorTracks, ...Object.keys(ambientTracks)]]
       ]) {
         const heading = document.createElement('h3');
         heading.textContent = label;

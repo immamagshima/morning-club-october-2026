@@ -100,6 +100,21 @@
       "sha256": "89be965286fca7db3b6113f6ffb7973a7b7a6f5a5a400430db2548ab16d36e48",
       "original": "https://suno.com/song/94206248-86b8-4ce0-8cc9-a98ae6ad092d",
       "asset": "assets/audio/loops/handpan-b.mp3"
+    },
+    {
+      "name": "below-the-words-a",
+      "title": "מתחת למילים · אמביינט עמוק",
+      "approved": "2026-12-02, Keren: גרסה א עובדת; requested inclusion in gratitude and conscious draining",
+      "original": "https://suno.com/song/0f28f17a-5485-4f53-9df0-df923aeec25b",
+      "asset": "assets/audio/loops/below-the-words-a.mp3",
+      "seconds": 299.84,
+      "sha256": "bd928133b378febb2c9b11726234eb50fa77f6058ca524350b0d897e934f79cb",
+      "contexts": [
+        "drain",
+        "gratitude"
+      ],
+      "theta": false,
+      "copyright": "כל הזכויות שמורות © 2026, קרן בן עמי, אמא מגשימה"
     }
   ]
 }
