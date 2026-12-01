@@ -19,7 +19,10 @@
 };
   const gratitudeTracks = {"01-breath": "תודה על הנשימה", "02-floor": "הרגליים על הרצפה", "03-hand": "היד שעזרה לי", "04-dawn": "תודה על השחר", "05-coffee": "תודה על הקפה", "06-laughter": "תודה על הצחוק", "07-music": "תודה על המוזיקה", "08-tears": "תודה על דמעות", "11-home": "תודה על הבית"};
   const drainGoldTracks = ['drain-gold-1', 'drain-gold-2'];
-  const ambientTracks = {'below-the-words-a': 'מתחת למילים · אמביינט עמוק'};
+  const ambientTracks = {
+    'below-the-words-a': 'מתחת למילים · אמביינט עמוק',
+    'below-the-words-theta-6hz': 'מתחת למילים · תטא 6 הרץ · לאוזניות'
+  };
   let prefs = {};
   try { prefs = JSON.parse(localStorage.getItem(key)) || {}; } catch (_) {}
   const channels = new Map();
@@ -141,7 +144,7 @@
       trigger.onclick = () => picker.showModal();
       picker.querySelector('[data-close]').onclick = () => picker.close();
       const ambientHeading = document.createElement('h3');
-      ambientHeading.textContent = 'אמביינט עמוק';
+      ambientHeading.textContent = 'מרחבי כתיבה';
       const ambientChoices = document.createElement('div');
       ambientChoices.className = 'drain-sound-tracks';
       for (const track of Object.keys(ambientTracks)) {
@@ -152,7 +155,10 @@
         addChoice(button, track);
       }
       ambientChoices.append(...colors.children);
-      picker.querySelector('h3').before(ambientHeading, ambientChoices);
+      const ambientNote = document.createElement('p');
+      ambientNote.className = 'sound-drawer-note';
+      ambientNote.textContent = 'אפשר להחליף תוך כדי כתיבה. לגרסת 6 הרץ: אוזניות סטריאו.';
+      picker.querySelector('h3').before(ambientHeading, ambientNote, ambientChoices);
       for (const [track, name] of Object.entries(museTracks)) {
         const choice = document.createElement('button');
         choice.type = 'button';
@@ -199,13 +205,20 @@
       channel.button.removeAttribute('aria-controls');
       channel.colors = picker;
       for (const [label, tracks] of [
+        ['מרחבי כתיבה', Object.keys(ambientTracks)],
         ['הודיות בקול', ['gratitude-gold', ...Object.keys(gratitudeTracks)]],
-        ['נעימות בלי קול', [...colorTracks, ...Object.keys(ambientTracks)]]
+        ['נעימות בלי קול', colorTracks]
       ]) {
         const heading = document.createElement('h3');
         heading.textContent = label;
         colors.className = 'drain-sound-tracks';
         picker.append(heading, colors.cloneNode(false));
+        if (label === 'מרחבי כתיבה') {
+          const note = document.createElement('p');
+          note.className = 'sound-drawer-note';
+          note.textContent = 'אפשר להחליף תוך כדי כתיבה. לגרסת 6 הרץ: אוזניות סטריאו.';
+          heading.after(note);
+        }
         for (const track of tracks) {
           const button = document.createElement('button');
           button.type = 'button';

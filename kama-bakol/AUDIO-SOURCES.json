@@ -115,6 +115,20 @@
       ],
       "theta": false,
       "copyright": "כל הזכויות שמורות © 2026, קרן בן עמי, אמא מגשימה"
+    },
+    {
+      "name": "below-the-words-theta-6hz",
+      "title": "מתחת למילים · תטא 6 הרץ · לאוזניות",
+      "approved": "2026-12-02, Keren requested inclusion alongside take A in both practice music libraries",
+      "original": "https://suno.com/song/0f28f17a-5485-4f53-9df0-df923aeec25b",
+      "edit": "Same approved Suno take A plus independent 250 Hz left and 256 Hz right sine waves. Stereo headphones. No claim of measured brain activity.",
+      "sourceSeconds": 299.84,
+      "asset": "assets/audio/loops/below-the-words-theta-6hz.mp3",
+      "sha256": "ee571bf546a98ced213f464a2e8286845b1ba8430277f3a3766c26cbd73bc228",
+      "contexts": [
+        "drain",
+        "gratitude"
+      ]
     }
   ]
 }

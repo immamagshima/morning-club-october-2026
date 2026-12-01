@@ -12,4 +12,9 @@ Validation: five responsive viewports (320x568, 390x844, 768x1024, 1024x768, 144
 
 ## Approved ambient addition, 2026-12-02
 
-Added `מתחת למילים · אמביינט עמוק` to both conscious draining and gratitude. The approved five-minute Suno take is hosted unchanged at `assets/audio/loops/below-the-words-a.mp3`; the existing player repeats it for the selected practice timer and keeps its fade behavior. The separate theta comparison is a local listening draft and is not included in the live library. Source and checksum are recorded in AUDIO-SOURCES.json.
+Added `מתחת למילים · אמביינט עמוק` to both conscious draining and gratitude. The approved five-minute Suno take is hosted unchanged at `assets/audio/loops/below-the-words-a.mp3`; the existing player repeats it for the selected practice timer and keeps its fade behavior. The theta comparison was initially a local listening draft; its subsequent approval and addition are recorded below. Source and checksum are recorded in AUDIO-SOURCES.json.
+
+
+## Writing spaces library, 2026-12-02
+
+Keren requested the 6 Hz binaural comparison alongside approved take A in both practice music selectors. The new `מרחבי כתיבה` group contains the ambient original and `מתחת למילים · תטא 6 הרץ · לאוזניות`. The theta version preserves the music and duration, adding separate 250 Hz left and 256 Hz right tones; stereo headphones are required for dichotic presentation. The actual practice timer continues when switching. Existing play, pause, fade and storage behavior is retained. The music files remain hosted on the existing Cloudflare runtime; source/checksums are recorded in AUDIO-SOURCES.json.
