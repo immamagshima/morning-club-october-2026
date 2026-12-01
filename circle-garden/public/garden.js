@@ -3,6 +3,13 @@ let stage = 0;
 let drops = 0;
 let visibleGrowth = 0;
 let flowerFrame;
+let gardenReturnStage = 0;
+let gardenFlowers = [];
+let gardenRequest = 0;
+const qaRoom = new URLSearchParams(location.search).get('garden-test');
+const isolatedGarden = qaRoom && /^qa-[a-zA-Z0-9-]{1,60}$/.test(qaRoom) ? qaRoom : '';
+const gardenAPI = '/api/flowers' + (isolatedGarden ? '?room=' + encodeURIComponent(isolatedGarden) : '');
+const flowerStorageKey = 'circle-flower-key' + (isolatedGarden ? ':' + isolatedGarden : '');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = { name: '', gift: '', seed: '', action: '', values: [] };
 const waterLines = [
@@ -32,14 +39,16 @@ function show(nextStage) {
  $('#s' + stage).hidden = true;
  stage = nextStage;
  $('#s' + stage).hidden = false;
- $('#back').hidden = stage === 0;
- $('#progress').textContent = stage ? (stage + 1) + ' / 8' : '';
+ $('#back').hidden = stage === 0 || stage === 8;
+ if (stage !== 8 && location.hash === '#garden') history.replaceState(null, '', location.pathname + location.search);
+ $('#progress').textContent = stage && stage !== 8 ? (stage + 1) + ' / 8' : '';
  if (stage === 4) {
   $('#gift-echo').textContent = fullGift() || 'מה שפרח בי בדרך הזאת';
   $('#flower-name').textContent = state.name ? 'הפרח של ' + state.name : 'הפרח שלך';
   requestAnimationFrame(() => renderFlower($('#flower'), visibleGrowth));
  }
  if (stage === 7) { updateCard(); loadGarden(); }
+ if (stage === 8) loadGarden();
  window.scrollTo({ top: 0, behavior: 'instant' });
  const heading = $('#s' + stage + ' h1');
  heading.tabIndex = -1;
@@ -141,6 +150,7 @@ $('#water').onclick = () => {
 };
 addEventListener('resize', () => {
  if (stage === 4) renderFlower($('#flower'), visibleGrowth);
+ if (stage === 7 || stage === 8) drawGarden();
 });
 function updateCard() {
  requestAnimationFrame(() => renderFlower($('#card-flower'), drops, true));
@@ -175,28 +185,72 @@ song.onended = syncAudio;
 song.onpause = syncAudio;
 song.onplay = syncAudio;
 let planted = null;
-try { planted = JSON.parse(localStorage.getItem('circle-flower-key') || 'null'); } catch {}
+try { planted = JSON.parse(localStorage.getItem(flowerStorageKey) || 'null'); } catch {}
 $('#remove').hidden = !planted;
+function openGarden() {
+ if (stage !== 8) gardenReturnStage = stage;
+ show(8);
+ if (location.hash !== '#garden') history.pushState(null, '', '#garden');
+}
+document.querySelectorAll('[data-garden]').forEach(link => link.onclick = event => { event.preventDefault(); openGarden(); });
+$('#garden-return').onclick = () => show(gardenReturnStage);
+$('#garden-refresh').onclick = loadGarden;
+addEventListener('hashchange', () => {
+ if (location.hash === '#garden') openGarden();
+ else if (stage === 8) show(gardenReturnStage);
+});
+function openSharedFlower(item) {
+ $('#shared-name').textContent = item.name;
+ $('#shared-gift').textContent = item.gift;
+ $('#shared-seed').textContent = item.seed;
+ $('#shared-seed-wrap').hidden = !item.seed;
+ $('#flower-dialog').showModal();
+ renderFlower($('#shared-flower'), item.growth, true);
+}
+$('#flower-close').onclick = () => $('#flower-dialog').close();
+$('#flower-done').onclick = () => $('#flower-dialog').close();
+$('#flower-dialog').onclick = event => { if (event.target === $('#flower-dialog')) $('#flower-dialog').close(); };
+function drawGarden() {
+ for (const selector of ['#community', '#garden-community']) {
+  const host = $(selector);
+  host.replaceChildren();
+  for (const item of gardenFlowers) {
+   const article = document.createElement('article');
+   const button = document.createElement('button');
+   button.className = 'flower-visit';
+   button.setAttribute('aria-label', 'לקרוא את הפרח של ' + item.name);
+   button.setAttribute('aria-haspopup', 'dialog');
+   const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
+   const title = document.createElement('span'); title.className = 'flower-signature'; title.textContent = item.name;
+   const invitation = document.createElement('span'); invitation.className = 'flower-invitation'; invitation.textContent = 'מה פרח בי ↗';
+   button.append(canvas, title, invitation);
+   button.onclick = () => openSharedFlower(item);
+   article.append(button); host.append(article);
+   if (host.getBoundingClientRect().width) renderFlower(canvas, item.growth, true);
+  }
+ }
+}
 async function loadGarden() {
+ const request = ++gardenRequest;
+ $('#garden-refresh').disabled = true;
+ $('#walk-status').textContent = 'פותחת את הגינה…';
  try {
-  const response = await fetch('/api/flowers');
+  const response = await fetch(gardenAPI, { cache: 'no-store' });
   if (!response.ok) throw new Error();
   const flowers = await response.json();
-  $('#community').replaceChildren();
+  if (request !== gardenRequest) return;
+  gardenFlowers = flowers;
+  drawGarden();
   $('#garden-empty').hidden = flowers.length > 0;
-  for (const item of flowers) {
-   const article = document.createElement('article');
-   const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
-   const title = document.createElement('h3'); title.textContent = item.name;
-   const gift = document.createElement('p'); gift.textContent = item.gift;
-   const seed = document.createElement('p'); seed.textContent = item.seed ? 'זורעת ' + item.seed : '';
-   article.append(canvas, title, gift, seed);
-   $('#community').append(article);
-   renderFlower(canvas, item.growth, true);
-  }
+  $('#walk-empty').hidden = flowers.length > 0;
+  $('#walk-status').textContent = flowers.length ? 'געי בפרח כדי לקרוא את מה שבחרה לשתף.' : '';
+  $('#garden-empty').textContent = 'יש כאן מקום לפרחים שעוד יגיעו.';
  } catch {
-  $('#garden-empty').textContent = 'הגינה המשותפת זמינה דרך קישור החוויה. הפרח האישי שלך נשאר כאן.';
- }
+  if (request !== gardenRequest) return;
+  $('#walk-status').textContent = 'הגינה לא נטענה כרגע. אפשר לנסות שוב בלחיצה על ״לראות מה התווסף״.';
+  $('#garden-empty').hidden = false;
+  $('#garden-empty').textContent = 'הגינה לא נטענה כרגע. אפשר לנסות שוב דרך ״לטייל בגינה שלנו״.';
+ } finally { if (request === gardenRequest) $('#garden-refresh').disabled = false; }
 }
 $('#plant').onclick = async () => {
  capture();
@@ -206,13 +260,13 @@ $('#plant').onclick = async () => {
  }
  $('#plant').disabled = true;
  try {
-  const response = await fetch('/api/flowers', {
+  const response = await fetch(gardenAPI, {
    method: 'POST', headers: { 'Content-Type': 'application/json' },
    body: JSON.stringify({ name: state.signature || "פרח מהדרך", gift: fullGift(), seed: state.seed, growth: Math.max(1, drops), previous: planted })
   });
   if (!response.ok) throw new Error();
   planted = await response.json();
-  localStorage.setItem('circle-flower-key', JSON.stringify(planted));
+  localStorage.setItem(flowerStorageKey, JSON.stringify(planted));
   $('#plant-status').textContent = 'הפרח שלך בגינה. תודה על מה שהבאת.';
   $('#plant').textContent = 'לעדכן את הפרח שלי';
   $('#remove').hidden = false;
@@ -223,9 +277,9 @@ $('#plant').onclick = async () => {
 $('#remove').onclick = async () => {
  if (!planted) return;
  try {
-  const response = await fetch('/api/flowers', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(planted) });
+  const response = await fetch(gardenAPI, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(planted) });
   if (!response.ok) throw new Error();
-  planted = null; localStorage.removeItem('circle-flower-key');
+  planted = null; localStorage.removeItem(flowerStorageKey);
   $('#remove').hidden = true;
   $('#plant-status').textContent = 'הפרח הוסר מהגינה.';
   await loadGarden();
@@ -266,3 +320,5 @@ $('#save-card').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
  }, 'image/png');
 };
+
+if (location.hash === '#garden') openGarden();
