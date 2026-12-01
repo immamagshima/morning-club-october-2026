@@ -21,7 +21,8 @@
   const drainGoldTracks = ['drain-gold-1', 'drain-gold-2'];
   const ambientTracks = {
     'below-the-words-a': 'מתחת למילים · אמביינט עמוק',
-    'below-the-words-theta-6hz': 'מתחת למילים · תטא 6 הרץ · לאוזניות'
+    'below-the-words-theta-6hz': 'מתחת למילים · תטא 6 הרץ · לאוזניות',
+    'below-the-words-alpha-10hz': 'מתחת למילים · אלפא 10 הרץ · לאוזניות'
   };
   let prefs = {};
   try { prefs = JSON.parse(localStorage.getItem(key)) || {}; } catch (_) {}
@@ -157,7 +158,7 @@
       ambientChoices.append(...colors.children);
       const ambientNote = document.createElement('p');
       ambientNote.className = 'sound-drawer-note';
-      ambientNote.textContent = 'אפשר להחליף תוך כדי כתיבה. לגרסת 6 הרץ: אוזניות סטריאו.';
+      ambientNote.textContent = 'אפשר להחליף תוך כדי כתיבה. לתטא ולאלפא: אוזניות סטריאו.';
       picker.querySelector('h3').before(ambientHeading, ambientNote, ambientChoices);
       for (const [track, name] of Object.entries(museTracks)) {
         const choice = document.createElement('button');
@@ -216,7 +217,7 @@
         if (label === 'מרחבי כתיבה') {
           const note = document.createElement('p');
           note.className = 'sound-drawer-note';
-          note.textContent = 'אפשר להחליף תוך כדי כתיבה. לגרסת 6 הרץ: אוזניות סטריאו.';
+          note.textContent = 'אפשר להחליף תוך כדי כתיבה. לתטא ולאלפא: אוזניות סטריאו.';
           heading.after(note);
         }
         for (const track of tracks) {

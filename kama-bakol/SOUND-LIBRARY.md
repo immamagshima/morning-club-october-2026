@@ -18,3 +18,8 @@ Added `מתחת למילים · אמביינט עמוק` to both conscious drain
 ## Writing spaces library, 2026-12-02
 
 Keren requested the 6 Hz binaural comparison alongside approved take A in both practice music selectors. The new `מרחבי כתיבה` group contains the ambient original and `מתחת למילים · תטא 6 הרץ · לאוזניות`. The theta version preserves the music and duration, adding separate 250 Hz left and 256 Hz right tones; stereo headphones are required for dichotic presentation. The actual practice timer continues when switching. Existing play, pause, fade and storage behavior is retained. The music files remain hosted on the existing Cloudflare runtime; source/checksums are recorded in AUDIO-SOURCES.json.
+
+
+## Alpha comparison, 2026-12-02
+
+Added `מתחת למילים · אלפא 10 הרץ · לאוזניות` to `מרחבי כתיבה` in both selectors at Keren's explicit request. All three comparisons use the same approved 299.84-second Suno ambient. Alpha adds separate 250 Hz left / 260 Hz right tones, matching the theta version's tone level and fade envelope. The original music gain is unchanged. No measured brain-wave change or writing improvement is claimed. Switching music preserves the practice timer and starts the selected music at its beginning. Both binaural choices require stereo headphones.

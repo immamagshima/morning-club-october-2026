@@ -129,6 +129,20 @@
         "drain",
         "gratitude"
       ]
+    },
+    {
+      "name": "below-the-words-alpha-10hz",
+      "title": "מתחת למילים · אלפא 10 הרץ · לאוזניות",
+      "approved": "2026-12-02, Keren requested production on the same ambient and inclusion alongside A and theta in both writing libraries",
+      "original": "https://suno.com/song/0f28f17a-5485-4f53-9df0-df923aeec25b",
+      "edit": "Same approved Suno take A, unchanged music gain, plus independent 250 Hz left and 260 Hz right sine waves. Same tone level and fade envelope as theta comparison. Stereo headphones. This is an audio frequency difference, not a measurement or guarantee of brain activity.",
+      "sourceSeconds": 299.84,
+      "asset": "assets/audio/loops/below-the-words-alpha-10hz.mp3",
+      "sha256": "5235e3ee592c441ab7f0bd1ee4d8a597fb1ff36189f0eed76cb9ee0151c2fa6e",
+      "contexts": [
+        "drain",
+        "gratitude"
+      ]
     }
   ]
 }
