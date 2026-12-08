@@ -143,6 +143,54 @@
         "drain",
         "gratitude"
       ]
+    },
+    {
+      "name": "writing-ambient-inner-space",
+      "title": "מרווח מבפנים · אמביינט עמוק",
+      "requested": "2026-12-08, Keren requested three more ambients in the successful genre and inclusion in conscious draining and gratitude",
+      "original": "https://suno.com/song/c017d185-8362-4f19-bc5d-f603df493427",
+      "asset": "assets/audio/loops/writing-ambient-inner-space.mp3",
+      "seconds": 299.52,
+      "sha256": "49e55cc74d3923852758e977cbf217552723cac303447f0eb6cf337dc344c795",
+      "contexts": [
+        "drain",
+        "gratitude"
+      ],
+      "production": "Suno v6; constant-gain alignment to approved original; 2-second onset and 15-second fade to silence. No added binaural layer.",
+      "integrated_lufs": -17.43,
+      "true_peak_db": -5.93
+    },
+    {
+      "name": "writing-ambient-between-lines",
+      "title": "אור בין השורות · אמביינט עמוק",
+      "requested": "2026-12-08, Keren requested three more ambients in the successful genre and inclusion in conscious draining and gratitude",
+      "original": "https://suno.com/song/3cb05ddf-6b46-4e11-85da-4ad2c0eedb46",
+      "asset": "assets/audio/loops/writing-ambient-between-lines.mp3",
+      "seconds": 298.76,
+      "sha256": "2605c787d60c8fa6cb532907a7db5bc33b592d6f4273e8a86f2c6b6e9d1d1a77",
+      "contexts": [
+        "drain",
+        "gratitude"
+      ],
+      "production": "Suno v6; constant-gain alignment to approved original; 2-second onset and 15-second fade to silence. No added binaural layer.",
+      "integrated_lufs": -17.42,
+      "true_peak_db": -4.98
+    },
+    {
+      "name": "writing-ambient-quiet-ground",
+      "title": "קרקע שקטה · אמביינט עמוק",
+      "requested": "2026-12-08, Keren requested three more ambients in the successful genre and inclusion in conscious draining and gratitude",
+      "original": "https://suno.com/song/dab25ee0-4446-47bc-b742-5e7fe0432247",
+      "asset": "assets/audio/loops/writing-ambient-quiet-ground.mp3",
+      "seconds": 300.0,
+      "sha256": "96ec3c5b914b651a37986a7002eeeb79655a626a170a2664924efb1096932721",
+      "contexts": [
+        "drain",
+        "gratitude"
+      ],
+      "production": "Suno v6; constant-gain alignment to approved original; 2-second onset and 15-second fade to silence. No added binaural layer.",
+      "integrated_lufs": -17.51,
+      "true_peak_db": -6.47
     }
   ]
 }

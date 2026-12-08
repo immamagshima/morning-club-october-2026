@@ -22,7 +22,10 @@
   const ambientTracks = {
     'below-the-words-a': 'מתחת למילים · אמביינט עמוק',
     'below-the-words-theta-6hz': 'מתחת למילים · תטא 6 הרץ · לאוזניות',
-    'below-the-words-alpha-10hz': 'מתחת למילים · אלפא 10 הרץ · לאוזניות'
+    'below-the-words-alpha-10hz': 'מתחת למילים · אלפא 10 הרץ · לאוזניות',
+    'writing-ambient-inner-space': 'מרווח מבפנים · אמביינט עמוק',
+    'writing-ambient-between-lines': 'אור בין השורות · אמביינט עמוק',
+    'writing-ambient-quiet-ground': 'קרקע שקטה · אמביינט עמוק'
   };
   let prefs = {};
   try { prefs = JSON.parse(localStorage.getItem(key)) || {}; } catch (_) {}

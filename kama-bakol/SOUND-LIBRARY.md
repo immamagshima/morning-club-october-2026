@@ -23,3 +23,9 @@ Keren requested the 6 Hz binaural comparison alongside approved take A in both p
 ## Alpha comparison, 2026-12-02
 
 Added `מתחת למילים · אלפא 10 הרץ · לאוזניות` to `מרחבי כתיבה` in both selectors at Keren's explicit request. All three comparisons use the same approved 299.84-second Suno ambient. Alpha adds separate 250 Hz left / 260 Hz right tones, matching the theta version's tone level and fade envelope. The original music gain is unchanged. No measured brain-wave change or writing improvement is claimed. Switching music preserves the practice timer and starts the selected music at its beginning. Both binaural choices require stereo headphones.
+
+
+
+## Three new writing ambients, 2026-12-08
+
+At Keren's request, added three Suno v6 instrumentals in the approved deep organic ambient family to both selectors under `מרחבי כתיבה`: `מרווח מבפנים`, `אור בין השורות` and `קרקע שקטה`. Each is approximately five minutes. Actual audio was assessed with Suno audio-listen, gain-aligned to the existing approved ambient and rendered with a 15-second fade. Sources, durations and delivered hashes are in AUDIO-SOURCES.json. Existing original / theta / alpha selections remain. No new binaural layers were added. The existing practice timers, playback fades and local selection behavior are retained.
